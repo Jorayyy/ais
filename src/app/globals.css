@@ -1,1 +1,40 @@
 @import "tailwindcss";
+
+@theme {
+  --color-navy-950: #071426;
+  --color-navy-900: #0b1d3a;
+  --color-navy-800: #132a52;
+  --color-navy-700: #1c3a6b;
+  --color-cream-50: #fdf8ee;
+  --color-cream-100: #f6eedd;
+  --color-cream-200: #e9dcc4;
+  --color-ink-900: #12203a;
+  --color-ink-600: #4f5b73;
+  --color-brass-200: #f0cf8a;
+  --color-brass-300: #e7bc63;
+  --color-brass-400: #d9a441;
+  --color-brass-500: #b9852a;
+  --color-brass-700: #7d5713;
+  --color-danger-700: #8c1d18;
+}
+
+@theme inline {
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  a[href],
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}

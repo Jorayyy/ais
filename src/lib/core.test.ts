@@ -3,6 +3,7 @@ import test from "node:test";
 import { formatCentavos, parsePesoToCentavos } from "./money";
 import { nextTimeOfDayAfter, phtDateKey, phtDateTime, phtDayRange } from "./time";
 import { ratePlanInputSchema, rateQuoteInputSchema, stayExtensionInputSchema } from "./rates/schema";
+import { loginSchema } from "./auth/login-schema";
 
 test("peso input parses to exact centavos", () => {
   assert.equal(parsePesoToCentavos("1,250.50"), 125050);
@@ -129,6 +130,23 @@ test("quote input parses PHT local time and requires a reason for manual overrid
     }).success,
     false,
   );
+});
+
+test("login schema normalizes email and reports missing fields", () => {
+  const ok = loginSchema.safeParse({ email: "  Admin@AISHotel.ph ", password: "secret" });
+  assert.equal(ok.success, true);
+  if (ok.success) assert.equal(ok.data.email, "admin@aishotel.ph");
+
+  const missing = loginSchema.safeParse({ email: "", password: "" });
+  assert.equal(missing.success, false);
+  if (!missing.success) {
+    assert.deepEqual(
+      missing.error.issues.map((issue) => issue.path[0]),
+      ["email", "password"],
+    );
+  }
+
+  assert.equal(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success, false);
 });
 
 test("stay extension accepts a rate block or a priced custom extension, not both", () => {
