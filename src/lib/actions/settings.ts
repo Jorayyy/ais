@@ -65,7 +65,7 @@ export async function saveRoomTypeAction(_previous: FormState, formData: FormDat
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return { saved: true };
 }
 
 const roomSchema = z.object({
@@ -111,7 +111,7 @@ export async function saveRoomAction(_previous: FormState, formData: FormData): 
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return { saved: true };
 }
 
 const planBaseSchema = z.object({
@@ -277,7 +277,7 @@ export async function saveRatePlanAction(_previous: FormState, formData: FormDat
   }
 
   revalidatePath("/", "layout");
-  return {};
+  return { saved: true };
 }
 
 const productSchema = z.object({
@@ -320,7 +320,7 @@ export async function saveProductAction(_previous: FormState, formData: FormData
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return { saved: true };
 }
 
 const staffBaseSchema = z.object({
@@ -395,5 +395,5 @@ export async function saveStaffAction(_previous: FormState, formData: FormData):
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return { saved: true };
 }

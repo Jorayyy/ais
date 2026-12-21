@@ -31,17 +31,7 @@ async function main() {
       },
     });
 
-    await prisma.roomType.upsert({
-      where: { name: "Standard" },
-      update: {},
-      create: {
-        name: "Standard",
-        description: "Base room type. Adjust capacity and extra bed or person fees in the app.",
-        capacity: 2,
-      },
-    });
-
-    console.log(`Seeded admin ${admin.email} and the Standard room type.`);
+    console.log(`Seeded admin ${admin.email}.`);
   } finally {
     await prisma.$disconnect();
   }
