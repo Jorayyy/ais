@@ -292,7 +292,12 @@ export function BookingForm({
       </div>
 
       <aside className="flex flex-col gap-4 self-start rounded-2xl border border-navy-900/10 bg-cream-50 p-4 sm:p-5 lg:sticky lg:top-6">
-        <h2 className="font-display text-xl font-bold text-ink-900">Summary</h2>
+        <div>
+          <h2 className="font-display text-xl font-bold text-ink-900">Price preview</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600">
+            Updates as you choose room, plan, and time. Nothing is saved until you submit.
+          </p>
+        </div>
         {quote && plan && block ? (
           <div className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-3">
@@ -329,7 +334,11 @@ export function BookingForm({
             </p>
           </div>
         ) : (
-          <p className="text-sm text-ink-600">Choose a room and an active rate plan to see the price.</p>
+          <p className="text-sm text-ink-600">
+            {mode === "reservation"
+              ? "Fill in the check-in time to see the price."
+              : "Choose a room and an active rate plan to see the price."}
+          </p>
         )}
 
         <button
