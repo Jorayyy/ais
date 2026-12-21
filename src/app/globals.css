@@ -23,6 +23,12 @@
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 }
 
+@media print {
+  body {
+    background: #fff !important;
+  }
+}
+
 @layer base {
   button:not(:disabled),
   [role="button"],

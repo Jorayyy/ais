@@ -60,6 +60,11 @@ export function phtDateTime(dateKey: string, time: string): Date {
   return new Date(`${dateKey}T${time}:00${HOTEL_UTC_OFFSET}`);
 }
 
+export function nextQuarterHourLocalValue(nowMs: number = Date.now()): string {
+  const step = 15 * MINUTE_MS;
+  return phtDateTimeLocalValue(new Date(Math.ceil(nowMs / step) * step));
+}
+
 export function phtDayRange(dateKey: string): { start: Date; end: Date } {
   const start = phtDateTime(dateKey, "00:00");
   return { start, end: addDays(start, 1) };
