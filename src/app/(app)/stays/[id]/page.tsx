@@ -518,6 +518,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   : "Balance is settled. Checking out clears the room hold and sends the room to housekeeping."}
               </p>
               <InlineForm
+                key={`checkout-${balance}`}
                 action={checkoutAction}
                 submitLabel="Check out guest"
                 buttonClassName={`${btnBrassClass} mt-3`}
