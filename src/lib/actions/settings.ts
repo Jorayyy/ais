@@ -65,7 +65,7 @@ export async function saveRoomTypeAction(_previous: FormState, formData: FormDat
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return { saved: true };
+  return { savedAt: Date.now() };
 }
 
 const roomSchema = z.object({
@@ -111,7 +111,7 @@ export async function saveRoomAction(_previous: FormState, formData: FormData): 
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return { saved: true };
+  return { savedAt: Date.now() };
 }
 
 const planBaseSchema = z.object({
@@ -157,10 +157,11 @@ export async function saveRatePlanAction(_previous: FormState, formData: FormDat
   const blocks: { label: string; hours: number; priceCentavos: number; active: boolean; sortOrder: number }[] = [];
 
   for (let index = 0; index < hoursRaw.length; index += 1) {
-    const label = (labels[index] ?? "").trim();
     const hours = Number(hoursRaw[index]);
     const priceRaw = (pricesRaw[index] ?? "").trim();
-    if (!label && !priceRaw && !hoursRaw[index]) continue;
+    if (!priceRaw && !hoursRaw[index]) continue;
+    const label =
+      (labels[index] ?? "").trim() || (Number.isFinite(hours) && hours > 0 ? `${hours} ${hours === 1 ? "hour" : "hours"}` : "Rate");
 
     let priceCentavos = 0;
     try {
@@ -277,7 +278,7 @@ export async function saveRatePlanAction(_previous: FormState, formData: FormDat
   }
 
   revalidatePath("/", "layout");
-  return { saved: true };
+  return { savedAt: Date.now() };
 }
 
 const productSchema = z.object({
@@ -320,7 +321,7 @@ export async function saveProductAction(_previous: FormState, formData: FormData
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return { saved: true };
+  return { savedAt: Date.now() };
 }
 
 const staffBaseSchema = z.object({
@@ -395,5 +396,5 @@ export async function saveStaffAction(_previous: FormState, formData: FormData):
     return { formError: dbError(error) };
   }
   revalidatePath("/", "layout");
-  return { saved: true };
+  return { savedAt: Date.now() };
 }

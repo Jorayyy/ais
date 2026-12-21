@@ -6,7 +6,7 @@ import { getSession, type SessionUser } from "@/lib/auth/session";
 export type FormState = {
   formError?: string;
   fieldErrors?: Record<string, string>;
-  saved?: boolean;
+  savedAt?: number;
 };
 
 export type FormAction = (previous: FormState, formData: FormData) => Promise<FormState>;

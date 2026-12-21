@@ -49,11 +49,6 @@ export function InlineForm({
           ))}
         </ul>
       ) : null}
-      {state.saved && !pending ? (
-        <p role="status" className="w-full text-sm font-medium text-navy-800">
-          Saved.
-        </p>
-      ) : null}
       <button type="submit" disabled={pending} aria-busy={pending} className={buttonClassName}>
         {pending ? "Saving…" : submitLabel}
       </button>
