@@ -1,0 +1,467 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  FRONT_DESK
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  CLEANING
+  MAINTENANCE
+}
+
+enum RatePlanKind {
+  HOURLY
+  OVERNIGHT
+  PROMO
+}
+
+enum RateSource {
+  PLAN_BLOCK
+  MANUAL_OVERRIDE
+}
+
+enum IdType {
+  NATIONAL_ID
+  DRIVERS_LICENSE
+  PASSPORT
+  UMID
+  PRC
+  POSTAL_ID
+  VOTER_ID
+  COMPANY_ID
+  STUDENT_ID
+  OTHER
+}
+
+enum ReservationStatus {
+  RESERVED
+  FULFILLED
+  CANCELLED
+  NO_SHOW
+}
+
+enum StayStatus {
+  CHECKED_IN
+  CHECKED_OUT
+}
+
+enum FolioItemKind {
+  ROOM_CHARGE
+  EXTENSION
+  LATE_CHECKOUT
+  EXTRA_BED
+  EXTRA_PERSON
+  CONSUMABLE
+  DISCOUNT
+  OTHER
+}
+
+enum ProductCategory {
+  WATER
+  SNACKS
+  TOILETRIES
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  GCASH
+  MAYA
+  BANK_TRANSFER
+  CARD
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+enum RoomTaskType {
+  HOUSEKEEPING
+  MAINTENANCE
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(FRONT_DESK)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  shifts                  Shift[]        @relation("ShiftCashier")
+  shiftsClosed            Shift[]        @relation("ShiftClosedBy")
+  reservationsCreated     Reservation[]  @relation("ReservationCreatedBy")
+  reservationsOverridden  Reservation[]  @relation("ReservationOverriddenBy")
+  staysCheckedIn          Stay[]         @relation("StayCheckedInBy")
+  staysCheckedOut         Stay[]         @relation("StayCheckedOutBy")
+  staysOverridden         Stay[]         @relation("StayOverriddenBy")
+  paymentsReceived        Payment[]      @relation("PaymentReceivedBy")
+  paymentsVoided          Payment[]      @relation("PaymentVoidedBy")
+  folioItemsCreated       FolioItem[]    @relation("FolioItemCreatedBy")
+  folioItemsVoided        FolioItem[]    @relation("FolioItemVoidedBy")
+  transfersMade           RoomTransfer[] @relation("RoomTransferMovedBy")
+  tasksAssigned           RoomTask[]     @relation("RoomTaskAssignedTo")
+  tasksCreated            RoomTask[]     @relation("RoomTaskCreatedBy")
+}
+
+model RoomType {
+  id                     String   @id @default(cuid())
+  name                   String   @unique
+  description            String?
+  capacity               Int      @default(2)
+  extraBedFeeCentavos    Int      @default(0)
+  extraPersonFeeCentavos Int      @default(0)
+  sortOrder              Int      @default(0)
+  active                 Boolean  @default(true)
+  createdAt              DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @db.Timestamptz(3)
+
+  rooms     Room[]
+  ratePlans RatePlan[]
+}
+
+model Room {
+  id         String     @id @default(cuid())
+  number     String     @unique
+  floor      Int
+  roomTypeId String
+  status     RoomStatus @default(AVAILABLE)
+  notes      String?
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+
+  roomType     RoomType       @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+  stays        Stay[]
+  holds        RoomHold[]
+  tasks        RoomTask[]
+  transfersIn  RoomTransfer[] @relation("RoomTransferTo")
+  transfersOut RoomTransfer[] @relation("RoomTransferFrom")
+
+  @@index([status])
+  @@index([floor])
+}
+
+model RatePlan {
+  id      String       @id @default(cuid())
+  roomTypeId String
+  name    String
+  kind    RatePlanKind
+  description String?
+  active  Boolean      @default(true)
+  sortOrder Int        @default(0)
+  /// Fixed check-out time "HH:mm" in Asia/Manila. Null = check-in time + block hours.
+  checkOutTime String?
+  /// Validity window for promo and seasonal plans. Null = always bookable.
+  validFrom  DateTime? @db.Timestamptz(3)
+  validUntil DateTime? @db.Timestamptz(3)
+  graceMinutes Int     @default(15)
+  /// Null = late check-out is billed per started hour at the selected block's price divided by its hours, rounded up.
+  lateCheckoutHourlyCentavos Int?
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  roomType     RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  blocks       RateBlock[]
+  reservations Reservation[]
+  stays        Stay[]
+
+  @@unique([roomTypeId, name])
+  @@index([roomTypeId, active])
+}
+
+model RateBlock {
+  id            String   @id @default(cuid())
+  ratePlanId    String
+  label         String
+  hours         Int
+  priceCentavos Int
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  ratePlan     RatePlan      @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  stays        Stay[]
+
+  @@unique([ratePlanId, hours])
+  @@index([ratePlanId, active])
+}
+
+model Guest {
+  id          String   @id @default(cuid())
+  fullName    String
+  mobile      String
+  idType      IdType?
+  idNumber    String?
+  plateNumber String?
+  notes       String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  reservations Reservation[]
+  stays        Stay[]
+
+  @@index([mobile])
+  @@index([fullName])
+}
+
+model Reservation {
+  id                   String            @id @default(cuid())
+  code                 String            @unique
+  guestId              String
+  roomId               String
+  ratePlanId           String
+  rateBlockId          String?
+  status               ReservationStatus @default(RESERVED)
+  plannedCheckInAt     DateTime          @db.Timestamptz(3)
+  plannedCheckOutAt    DateTime          @db.Timestamptz(3)
+  adults               Int               @default(1)
+  children             Int               @default(0)
+  extraBeds            Int               @default(0)
+  rateSource           RateSource        @default(PLAN_BLOCK)
+  /// Per-block rate (per night for overnight plans). Total = baseRateCentavos x billable quantity.
+  baseRateCentavos     Int
+  standardRateCentavos Int?
+  overrideReason       String?
+  overriddenById       String?
+  notes                String?
+  createdById          String
+  cancelledAt          DateTime?         @db.Timestamptz(3)
+  cancelReason         String?
+  fulfilledAt          DateTime?         @db.Timestamptz(3)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+
+  guest        Guest      @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  room         Room       @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  ratePlan     RatePlan   @relation(fields: [ratePlanId], references: [id], onDelete: Restrict)
+  rateBlock    RateBlock? @relation(fields: [rateBlockId], references: [id], onDelete: Restrict)
+  createdBy    User       @relation("ReservationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  overriddenBy User?      @relation("ReservationOverriddenBy", fields: [overriddenById], references: [id], onDelete: SetNull)
+  stay         Stay?
+  hold         RoomHold?
+
+  @@index([roomId, status])
+  @@index([status, plannedCheckInAt])
+  @@index([guestId])
+}
+
+model Stay {
+  id                   String     @id @default(cuid())
+  code                 String     @unique
+  reservationId        String?    @unique
+  guestId              String
+  roomId               String
+  ratePlanId           String
+  rateBlockId          String?
+  status               StayStatus @default(CHECKED_IN)
+  checkInAt            DateTime   @db.Timestamptz(3)
+  expectedCheckOutAt   DateTime   @db.Timestamptz(3)
+  checkedOutAt         DateTime?  @db.Timestamptz(3)
+  adults               Int        @default(1)
+  children             Int        @default(0)
+  extraBeds            Int        @default(0)
+  rateSource           RateSource @default(PLAN_BLOCK)
+  baseRateCentavos     Int
+  standardRateCentavos Int?
+  overrideReason       String?
+  overriddenById       String?
+  notes                String?
+  createdById          String
+  checkedOutById       String?
+  createdAt            DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime   @updatedAt @db.Timestamptz(3)
+
+  reservation  Reservation?   @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  guest        Guest          @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  room         Room           @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  ratePlan     RatePlan       @relation(fields: [ratePlanId], references: [id], onDelete: Restrict)
+  rateBlock    RateBlock?     @relation(fields: [rateBlockId], references: [id], onDelete: Restrict)
+  createdBy    User           @relation("StayCheckedInBy", fields: [createdById], references: [id], onDelete: Restrict)
+  checkedOutBy User?          @relation("StayCheckedOutBy", fields: [checkedOutById], references: [id], onDelete: SetNull)
+  overriddenBy User?          @relation("StayOverriddenBy", fields: [overriddenById], references: [id], onDelete: SetNull)
+  folioItems   FolioItem[]
+  payments     Payment[]
+  transfers    RoomTransfer[]
+  hold         RoomHold?
+  tasks        RoomTask[]
+
+  @@index([roomId, status])
+  @@index([status, expectedCheckOutAt])
+  @@index([guestId])
+  @@index([checkInAt])
+}
+
+/// Row-level booking lock for a room over [startsAt, endsAt). The init migration adds a
+/// Postgres EXCLUDE constraint on (roomId, tstzrange(startsAt, endsAt)) so no two active
+/// holds can overlap, even across Reservation and Stay. Delete the row on cancel or check-out.
+model RoomHold {
+  id            String   @id @default(cuid())
+  roomId        String
+  reservationId String?  @unique
+  stayId        String?  @unique
+  startsAt      DateTime @db.Timestamptz(3)
+  endsAt        DateTime @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  stay        Stay?        @relation(fields: [stayId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, startsAt, endsAt])
+}
+
+model RoomTransfer {
+  id                     String   @id @default(cuid())
+  stayId                 String
+  fromRoomId             String
+  toRoomId               String
+  reason                 String?
+  rateAdjustmentCentavos Int      @default(0)
+  movedById              String
+  movedAt                DateTime @default(now()) @db.Timestamptz(3)
+
+  stay     Stay @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  fromRoom Room @relation("RoomTransferFrom", fields: [fromRoomId], references: [id], onDelete: Restrict)
+  toRoom   Room @relation("RoomTransferTo", fields: [toRoomId], references: [id], onDelete: Restrict)
+  movedBy  User @relation("RoomTransferMovedBy", fields: [movedById], references: [id], onDelete: Restrict)
+
+  @@index([stayId])
+}
+
+model FolioItem {
+  id                String        @id @default(cuid())
+  stayId            String
+  kind              FolioItemKind
+  description       String
+  qty               Int           @default(1)
+  unitPriceCentavos Int           @default(0)
+  /// Signed centavos: charges positive, discounts negative. Total = sum of non-voided items.
+  amountCentavos    Int
+  productId         String?
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  createdById       String
+  voidedAt          DateTime?     @db.Timestamptz(3)
+  voidedById        String?
+
+  stay      Stay     @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdBy User     @relation("FolioItemCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy  User?    @relation("FolioItemVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+
+  @@index([stayId])
+}
+
+model Product {
+  id            String          @id @default(cuid())
+  name          String          @unique
+  category      ProductCategory @default(OTHER)
+  priceCentavos Int
+  active        Boolean         @default(true)
+  sortOrder     Int             @default(0)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+
+  folioItems FolioItem[]
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  stayId           String
+  shiftId          String?
+  method           PaymentMethod
+  amountCentavos   Int
+  reference        String?
+  tenderedCentavos Int?
+  changeCentavos   Int?
+  receivedById     String
+  paidAt           DateTime      @default(now()) @db.Timestamptz(3)
+  voidedAt         DateTime?     @db.Timestamptz(3)
+  voidedById       String?
+  voidReason       String?
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+
+  stay       Stay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  shift      Shift? @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  receivedBy User   @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  voidedBy   User?  @relation("PaymentVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+
+  @@index([stayId])
+  @@index([shiftId])
+  @@index([paidAt])
+  @@index([method, paidAt])
+}
+
+model Shift {
+  id                   String      @id @default(cuid())
+  userId               String
+  status               ShiftStatus @default(OPEN)
+  openedAt             DateTime    @default(now()) @db.Timestamptz(3)
+  closedAt             DateTime?   @db.Timestamptz(3)
+  closedById           String?
+  openingFloatCentavos Int         @default(0)
+  countedCashCentavos  Int?
+  expectedCashCentavos Int?
+  notes                String?
+
+  user     User      @relation("ShiftCashier", fields: [userId], references: [id], onDelete: Restrict)
+  closedBy User?     @relation("ShiftClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([openedAt])
+}
+
+model RoomTask {
+  id           String       @id @default(cuid())
+  roomId       String
+  stayId       String?
+  type         RoomTaskType
+  status       TaskStatus   @default(OPEN)
+  priority     TaskPriority @default(NORMAL)
+  description  String
+  assignedToId String?
+  createdById  String
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  startedAt    DateTime?    @db.Timestamptz(3)
+  completedAt  DateTime?    @db.Timestamptz(3)
+
+  room       Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  stay       Stay? @relation(fields: [stayId], references: [id], onDelete: SetNull)
+  assignedTo User? @relation("RoomTaskAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User  @relation("RoomTaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([roomId, status])
+  @@index([type, status])
+}
