@@ -372,12 +372,7 @@ function StaffFields({
           className={inputClass}
         />
       </Field>
-      <Field
-        label={member ? "New password" : "Temporary password"}
-        htmlFor={`${prefix}-password`}
-        hint={member ? "Leave blank to keep the current one" : "At least 8 characters"}
-        className="w-48"
-      >
+      <Field label={member ? "New password" : "Temporary password"} htmlFor={`${prefix}-password`} className="w-48">
         <input
           id={`${prefix}-password`}
           name="password"
@@ -385,6 +380,7 @@ function StaffFields({
           required={!member}
           minLength={8}
           autoComplete="new-password"
+          placeholder={member ? "Leave blank to keep" : "At least 8 characters"}
           className={inputClass}
         />
       </Field>

@@ -207,12 +207,7 @@ export function RatePlanForm({
         <p className="text-sm font-semibold text-ink-900">Time rules</p>
         <div className="flex flex-wrap items-end gap-3">
           {kind !== "HOURLY" ? (
-            <Field
-              label="Fixed check-out (HH:mm)"
-              htmlFor={`${prefix}-checkOutTime`}
-              hint="Leave blank to use the rate hours"
-              className="w-40"
-            >
+            <Field label="Fixed check-out (HH:mm)" htmlFor={`${prefix}-checkOutTime`} className="w-40">
               <input
                 id={`${prefix}-checkOutTime`}
                 name="checkOutTime"
@@ -233,12 +228,7 @@ export function RatePlanForm({
               className={inputClass}
             />
           </Field>
-          <Field
-            label="Late checkout per hour (₱)"
-            htmlFor={`${prefix}-late`}
-            hint="Leave blank to charge rate ÷ hours"
-            className="w-44"
-          >
+          <Field label="Late checkout per hour (₱)" htmlFor={`${prefix}-late`} className="w-44">
             <input
               id={`${prefix}-late`}
               name="lateCheckoutHourly"
@@ -248,6 +238,10 @@ export function RatePlanForm({
             />
           </Field>
         </div>
+        <p className="text-xs leading-relaxed text-ink-600">
+          Leave fixed check-out blank to use the rate hours. Leave late checkout per hour blank to charge the rate
+          divided by its hours.
+        </p>
         {kind === "PROMO" ? (
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Valid from" htmlFor={`${prefix}-validFrom`} className="w-full sm:w-52">
