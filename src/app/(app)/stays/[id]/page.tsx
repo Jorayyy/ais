@@ -8,7 +8,9 @@ import {
   StatusPill,
   btnBrassClass,
   btnGhostClass,
-  btnPrimaryClass,
+  btnInfoClass,
+  btnSuccessClass,
+  btnWarnClass,
   inputClass,
   labelClass,
   selectClass,
@@ -40,7 +42,7 @@ import { formatPhtDateTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Stay folio" };
 
 const smallDanger =
-  "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/40 px-3 text-xs font-semibold text-danger-700 transition-colors hover:bg-danger-700/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/45 bg-danger-700/10 px-3 text-xs font-semibold text-danger-700 transition-colors hover:bg-danger-700/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
 
 export default async function StayPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireDeskUser();
@@ -153,7 +155,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     <p className={`text-sm font-semibold text-ink-900 ${item.voidedAt ? "line-through" : ""}`}>
                       {item.description}
                       {item.voidedAt ? (
-                        <span className="ml-2 rounded-full border border-danger-700/30 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
+                        <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
                           Voided
                         </span>
                       ) : null}
@@ -195,7 +197,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                 <InlineForm
                   action={addProductAction}
                   submitLabel="Add to folio"
-                  buttonClassName={btnGhostClass}
+                  buttonClassName={btnInfoClass}
                   className="mt-2 flex flex-wrap items-end gap-3"
                 >
                   <input type="hidden" name="stayId" value={stay.id} />
@@ -253,7 +255,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                         {PAYMENT_METHOD_LABELS[payment.method]}
                         {payment.reference ? ` · ${payment.reference}` : ""}
                         {payment.voidedAt ? (
-                          <span className="ml-2 rounded-full border border-danger-700/30 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
+                          <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
                             Voided
                           </span>
                         ) : null}
@@ -304,7 +306,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                 <InlineForm
                   action={addPaymentAction}
                   submitLabel="Record payment"
-                  buttonClassName={btnPrimaryClass}
+                  buttonClassName={btnSuccessClass}
                   className="mt-2 flex flex-wrap items-end gap-3"
                 >
                   <input type="hidden" name="stayId" value={stay.id} />
@@ -374,7 +376,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                 <InlineForm
                   action={extendStayAction}
                   submitLabel="Extend stay"
-                  buttonClassName={btnGhostClass}
+                  buttonClassName={btnWarnClass}
                   className="mt-3 flex flex-wrap items-end gap-3"
                 >
                   <input type="hidden" name="stayId" value={stay.id} />
@@ -402,7 +404,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   <InlineForm
                     action={extendStayAction}
                     submitLabel="Add custom extension"
-                    buttonClassName={btnGhostClass}
+                    buttonClassName={btnWarnClass}
                     className="mt-2 flex flex-wrap items-end gap-3"
                   >
                     <input type="hidden" name="stayId" value={stay.id} />
@@ -466,7 +468,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   <InlineForm
                     action={setLateCheckoutAction}
                     submitLabel="Set late check-out charge"
-                    buttonClassName={btnGhostClass}
+                    buttonClassName={btnWarnClass}
                     className="mt-2 flex flex-wrap items-end gap-3"
                   >
                     <input type="hidden" name="stayId" value={stay.id} />
@@ -501,7 +503,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
               <InlineForm
                 action={addDiscountAction}
                 submitLabel="Add discount"
-                buttonClassName={btnGhostClass}
+                buttonClassName={btnInfoClass}
                 className="mt-3 flex flex-wrap items-end gap-3"
               >
                 <input type="hidden" name="stayId" value={stay.id} />

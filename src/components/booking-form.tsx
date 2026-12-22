@@ -14,7 +14,7 @@ import { formatCentavos, parsePesoToCentavos } from "@/lib/money";
 import { quoteStay } from "@/lib/rates/engine";
 import { formatPhtDateTime } from "@/lib/time";
 import { SearchSelect, type SearchSelectOption, type SearchSelectTone } from "./search-select";
-import { ErrorBox, Field, btnBrassClass, inputClass, selectClass } from "./ui";
+import { ErrorBox, Field, btnPrimaryClass, btnSuccessClass, inputClass, selectClass } from "./ui";
 
 export function BookingForm({
   mode,
@@ -107,7 +107,7 @@ export function BookingForm({
       item.kind !== "HOURLY" && item.checkOutTime ? `Check-out ${item.checkOutTime}` : "Hourly stay blocks",
     badge: {
       label: RATE_PLAN_KIND_LABELS[item.kind],
-      tone: (item.kind === "PROMO" ? "warn" : item.kind === "OVERNIGHT" ? "brass" : "neutral") as SearchSelectTone,
+      tone: (item.kind === "PROMO" ? "plum" : item.kind === "OVERNIGHT" ? "brass" : "neutral") as SearchSelectTone,
     },
     keywords: `${item.name} ${item.kind} ${item.checkOutTime ?? ""}`,
   }));
@@ -362,7 +362,7 @@ export function BookingForm({
           type="submit"
           disabled={pending || !quote}
           aria-busy={pending}
-          className={`${btnBrassClass} w-full`}
+          className={`${mode === "walkin" ? btnSuccessClass : btnPrimaryClass} w-full`}
         >
           {pending ? "Saving…" : mode === "walkin" ? "Check in guest" : "Save reservation"}
         </button>

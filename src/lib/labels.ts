@@ -7,11 +7,11 @@ export const ROOM_STATUS_LABELS = {
 } as const;
 
 export const ROOM_STATUS_TONES = {
-  AVAILABLE: "neutral",
-  OCCUPIED: "dark",
-  RESERVED: "brass",
-  CLEANING: "warn",
-  MAINTENANCE: "danger",
+  AVAILABLE: "emerald",
+  OCCUPIED: "ocean",
+  RESERVED: "amber",
+  CLEANING: "sky",
+  MAINTENANCE: "terracotta",
 } as const;
 
 export type RoomStatusTone = (typeof ROOM_STATUS_TONES)[keyof typeof ROOM_STATUS_TONES];

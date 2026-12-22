@@ -3,7 +3,16 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { selectClass } from "./ui";
 
-export type SearchSelectTone = "neutral" | "dark" | "brass" | "warn" | "danger";
+export type SearchSelectTone =
+  | "neutral"
+  | "brass"
+  | "emerald"
+  | "ocean"
+  | "sky"
+  | "amber"
+  | "plum"
+  | "terracotta"
+  | "danger";
 
 export interface SearchSelectOption {
   value: string;
@@ -15,9 +24,13 @@ export interface SearchSelectOption {
 
 const BADGE_CLASSES: Record<SearchSelectTone, string> = {
   neutral: "border-navy-900/20 bg-cream-50 text-ink-600",
-  dark: "border-navy-900 bg-navy-900 text-cream-50",
   brass: "border-brass-700/40 bg-brass-300 text-navy-950",
-  warn: "border-brass-700/40 bg-cream-200 text-brass-700",
+  emerald: "border-emerald-700/35 bg-emerald-50 text-emerald-700",
+  ocean: "border-ocean-700/40 bg-ocean-100 text-ocean-700",
+  sky: "border-sky-700/35 bg-sky-100 text-sky-700",
+  amber: "border-amber-700/40 bg-amber-100 text-amber-700",
+  plum: "border-plum-700/35 bg-plum-100 text-plum-700",
+  terracotta: "border-terracotta-700/40 bg-terracotta-100 text-terracotta-700",
   danger: "border-danger-700/30 bg-danger-700/10 text-danger-700",
 };
 

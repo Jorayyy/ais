@@ -7,6 +7,7 @@ import {
   btnBrassClass,
   btnDangerClass,
   btnGhostClass,
+  btnSuccessClass,
   inputClass,
 } from "@/components/ui";
 import { cancelReservationAction, checkInReservationAction } from "@/lib/actions/reservations";
@@ -126,7 +127,7 @@ export default async function ReservationsPage() {
                     <InlineForm
                       action={checkInReservationAction}
                       submitLabel="Check in now"
-                      buttonClassName={btnBrassClass}
+                      buttonClassName={btnSuccessClass}
                       confirm={`Check ${reservation.guest.fullName} into room ${reservation.room.number} now?`}
                     >
                       <input type="hidden" name="id" value={reservation.id} />

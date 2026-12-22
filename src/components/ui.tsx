@@ -7,17 +7,24 @@ export const selectClass = `${inputClass} select-field pr-9`;
 
 export const labelClass = "text-[0.8125rem] font-semibold text-ink-900";
 
-export const btnBrassClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brass-400 px-4 text-sm font-bold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-60";
+const btnBase =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
 
-export const btnPrimaryClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-navy-900 px-4 text-sm font-bold text-cream-50 transition-colors duration-150 hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-60";
+export const btnBrassClass = `${btnBase} bg-brass-400 font-bold text-navy-950 hover:bg-brass-300 focus-visible:outline-brass-700`;
 
-export const btnGhostClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-navy-900/30 px-4 text-sm font-semibold text-ink-900 transition-colors duration-150 hover:bg-navy-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-60";
+export const btnPrimaryClass = `${btnBase} bg-navy-900 font-bold text-cream-50 hover:bg-navy-800 focus-visible:outline-brass-700`;
 
-export const btnDangerClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-danger-700/40 px-4 text-sm font-semibold text-danger-700 transition-colors duration-150 hover:bg-danger-700/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
+export const btnSuccessClass = `${btnBase} bg-emerald-700 font-bold text-cream-50 hover:bg-emerald-800 focus-visible:outline-emerald-700`;
+
+export const btnSuccessSoftClass = `${btnBase} border border-emerald-700/40 bg-emerald-50 font-semibold text-emerald-700 hover:bg-emerald-100 focus-visible:outline-emerald-700`;
+
+export const btnInfoClass = `${btnBase} border border-ocean-700/40 bg-ocean-50 font-semibold text-ocean-700 hover:bg-ocean-100 focus-visible:outline-ocean-700`;
+
+export const btnWarnClass = `${btnBase} border border-amber-700/40 bg-amber-50 font-semibold text-amber-700 hover:bg-amber-100 focus-visible:outline-amber-700`;
+
+export const btnGhostClass = `${btnBase} border border-navy-900/30 font-semibold text-ink-900 hover:bg-navy-900/5 focus-visible:outline-brass-700`;
+
+export const btnDangerClass = `${btnBase} border border-danger-700/45 bg-danger-700/10 font-semibold text-danger-700 hover:bg-danger-700/15 focus-visible:outline-danger-700`;
 
 export const cardClass = "rounded-2xl border border-navy-900/10 bg-cream-50 text-ink-900";
 
@@ -65,7 +72,7 @@ export function ErrorBox({ children }: { children: ReactNode }) {
 
 export function SuccessBox({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-brass-700/30 bg-brass-200/40 px-3.5 py-2.5 text-sm font-medium text-brass-700">
+    <p className="rounded-xl border border-emerald-700/30 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700">
       {children}
     </p>
   );
@@ -100,11 +107,11 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  AVAILABLE: "border-navy-900/20 bg-cream-50 text-ink-900",
-  OCCUPIED: "border-navy-900 bg-navy-900 text-cream-50",
-  RESERVED: "border-brass-700/40 bg-brass-300 text-navy-950",
-  CLEANING: "border-brass-700/40 bg-cream-200 text-brass-700",
-  MAINTENANCE: "border-danger-700/30 bg-danger-700/10 text-danger-700",
+  AVAILABLE: "border-emerald-700/35 bg-emerald-50 text-emerald-700",
+  OCCUPIED: "border-ocean-700/40 bg-ocean-100 text-ocean-700",
+  RESERVED: "border-amber-700/40 bg-amber-100 text-amber-700",
+  CLEANING: "border-sky-700/35 bg-sky-100 text-sky-700",
+  MAINTENANCE: "border-terracotta-700/40 bg-terracotta-100 text-terracotta-700",
 };
 
 export function StatusPill({ status, label }: { status: string; label: string }) {

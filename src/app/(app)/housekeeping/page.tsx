@@ -7,10 +7,13 @@ import {
   Field,
   PageHeader,
   StatusPill,
-  btnBrassClass,
   btnDangerClass,
   btnGhostClass,
+  btnInfoClass,
   btnPrimaryClass,
+  btnSuccessClass,
+  btnSuccessSoftClass,
+  btnWarnClass,
   inputClass,
   labelClass,
   selectClass,
@@ -41,9 +44,9 @@ import { formatPhtDateTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Housekeeping" };
 
 const PRIORITY_STYLES: Record<string, string> = {
-  LOW: "border-navy-900/20 bg-cream-50 text-ink-600",
-  NORMAL: "border-navy-900/30 bg-cream-100 text-ink-900",
-  HIGH: "border-brass-700/40 bg-brass-200 text-brass-700",
+  LOW: "border-ink-600/25 bg-cream-100 text-ink-600",
+  NORMAL: "border-ocean-700/35 bg-ocean-50 text-ocean-700",
+  HIGH: "border-amber-700/40 bg-amber-100 text-amber-700",
   URGENT: "border-danger-700/40 bg-danger-700/10 text-danger-700",
 };
 
@@ -116,7 +119,7 @@ export default async function HousekeepingPage() {
           <InlineForm
             action={createTaskAction}
             submitLabel="Create task"
-            buttonClassName={`${btnPrimaryClass} w-full self-end sm:col-span-2 lg:col-span-3`}
+            buttonClassName={`${btnInfoClass} w-full self-end sm:col-span-2 lg:col-span-3`}
             className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
           >
             <Field label="Room" htmlFor="taskRoom" className="lg:col-span-4">
@@ -201,15 +204,15 @@ export default async function HousekeepingPage() {
 
                 <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-navy-900/10 pt-3">
                   {task.status === "OPEN" ? (
-                    <InlineForm action={startTaskAction} submitLabel="Start" buttonClassName={btnGhostClass}>
+                    <InlineForm action={startTaskAction} submitLabel="Start" buttonClassName={btnSuccessSoftClass}>
                       <input type="hidden" name="taskId" value={task.id} />
                     </InlineForm>
                   ) : (
-                    <InlineForm action={pauseTaskAction} submitLabel="Pause" buttonClassName={btnGhostClass}>
+                    <InlineForm action={pauseTaskAction} submitLabel="Pause" buttonClassName={btnWarnClass}>
                       <input type="hidden" name="taskId" value={task.id} />
                     </InlineForm>
                   )}
-                  <InlineForm action={completeTaskAction} submitLabel="Mark done" buttonClassName={btnBrassClass}>
+                  <InlineForm action={completeTaskAction} submitLabel="Mark done" buttonClassName={btnSuccessClass}>
                     <input type="hidden" name="taskId" value={task.id} />
                   </InlineForm>
                 </div>
@@ -218,7 +221,7 @@ export default async function HousekeepingPage() {
                   <InlineForm
                     action={assignTaskAction}
                     submitLabel="Assign"
-                    buttonClassName={btnPrimaryClass}
+                    buttonClassName={btnInfoClass}
                     className="mt-3 flex flex-wrap items-end gap-2"
                   >
                     <input type="hidden" name="taskId" value={task.id} />
@@ -240,7 +243,7 @@ export default async function HousekeepingPage() {
 
                 {canManage ? (
                 <details className="mt-3 border-t border-navy-900/10 pt-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-ink-900">Edit task</summary>
+                  <summary className="cursor-pointer text-sm font-semibold text-ocean-700">Edit task</summary>
                   <InlineForm
                     action={editTaskAction}
                     submitLabel="Save changes"

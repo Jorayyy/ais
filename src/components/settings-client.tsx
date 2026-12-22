@@ -20,7 +20,17 @@ import {
 import { centavosToPesoInput, formatCentavos } from "@/lib/money";
 import { phtDateTimeLocalValue } from "@/lib/time";
 import { RatePlanForm, type RatePlanFormValues } from "./rate-plan-form";
-import { ErrorBox, Field, PageHeader, StatusPill, btnGhostClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
+import {
+  ErrorBox,
+  Field,
+  PageHeader,
+  StatusPill,
+  btnGhostClass,
+  btnInfoClass,
+  btnPrimaryClass,
+  inputClass,
+  selectClass,
+} from "./ui";
 
 type SettingsData = Awaited<ReturnType<typeof getSettingsData>>;
 type Action = (previous: FormState, formData: FormData) => Promise<FormState>;
@@ -67,7 +77,7 @@ function ActivePill({ active }: { active: boolean }) {
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.7rem] font-bold tracking-[0.04em] uppercase ${
-        active ? "border-navy-900/20 bg-cream-50 text-ink-900" : "border-ink-600/20 bg-cream-200/60 text-ink-600"
+        active ? "border-emerald-700/35 bg-emerald-50 text-emerald-700" : "border-ink-600/20 bg-cream-200/60 text-ink-600"
       }`}
     >
       {active ? "Active" : "Inactive"}
@@ -85,6 +95,7 @@ function EditorForm({
   onSaved,
   resetOnSuccess = false,
   onCancel,
+  submitClassName = btnPrimaryClass,
   children,
   className = "flex flex-wrap items-end gap-3",
 }: {
@@ -93,6 +104,7 @@ function EditorForm({
   onSaved: () => void;
   resetOnSuccess?: boolean;
   onCancel?: () => void;
+  submitClassName?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -127,7 +139,7 @@ function EditorForm({
           ))}
         </ul>
       ) : null}
-      <button type="submit" disabled={pending} aria-busy={pending} className={btnPrimaryClass}>
+      <button type="submit" disabled={pending} aria-busy={pending} className={submitClassName}>
         {pending ? "Saving…" : submitLabel}
       </button>
       {onCancel ? (
@@ -160,7 +172,7 @@ function Row({
           <p className="mt-1 text-sm text-ink-600">{meta}</p>
         </div>
         {!editing ? (
-          <button type="button" onClick={onEdit} className={`${btnGhostClass} px-3`}>
+          <button type="button" onClick={onEdit} className={`${btnInfoClass} px-3`}>
             Edit
           </button>
         ) : null}
@@ -506,6 +518,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
           <EditorForm
             action={saveRoomTypeAction}
             submitLabel="Add room type"
+            submitClassName={btnInfoClass}
             resetOnSuccess
             onSaved={() => showToast("Room type added")}
           >
@@ -562,6 +575,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
             <EditorForm
               action={saveRoomAction}
               submitLabel="Add room"
+              submitClassName={btnInfoClass}
               resetOnSuccess
               onSaved={() => showToast("Room added")}
             >
@@ -683,6 +697,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
           <EditorForm
             action={saveProductAction}
             submitLabel="Add product"
+            submitClassName={btnInfoClass}
             resetOnSuccess
             onSaved={() => showToast("Product added")}
           >
@@ -736,6 +751,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
           <EditorForm
             action={saveStaffAction}
             submitLabel="Add staff"
+            submitClassName={btnInfoClass}
             resetOnSuccess
             onSaved={() => showToast("Staff account added")}
           >
@@ -794,7 +810,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
         >
           <p
             role="status"
-            className="animate-[toast-pop_2.8s_ease_forwards] rounded-full bg-navy-900 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-lg shadow-navy-950/20"
+            className="animate-[toast-pop_2.8s_ease_forwards] rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-lg shadow-emerald-700/25"
           >
             {toast.message}
           </p>

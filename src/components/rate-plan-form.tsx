@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveRatePlanAction } from "@/lib/actions/settings";
 import type { FormState } from "@/lib/actions/common";
-import { ErrorBox, Field, btnGhostClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
+import { ErrorBox, Field, btnGhostClass, btnInfoClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
 
 export interface RatePlanFormValues {
   id?: string;
@@ -197,7 +197,7 @@ export function RatePlanForm({
           ))}
         </div>
         <div>
-          <button type="button" onClick={() => setRows((current) => [...current, emptyRow()])} className={btnGhostClass}>
+          <button type="button" onClick={() => setRows((current) => [...current, emptyRow()])} className={btnInfoClass}>
             Add another rate
           </button>
         </div>
@@ -268,7 +268,12 @@ export function RatePlanForm({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={pending} aria-busy={pending} className={btnPrimaryClass}>
+        <button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+          className={editing ? btnPrimaryClass : btnInfoClass}
+        >
           {pending ? "Saving…" : editing ? "Save rate plan" : "Add rate plan"}
         </button>
         {onCancel ? (

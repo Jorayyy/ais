@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader, StatusPill, btnBrassClass, btnGhostClass } from "@/components/ui";
+import {
+  PageHeader,
+  StatusPill,
+  btnGhostClass,
+  btnPrimaryClass,
+  btnSuccessClass,
+  btnSuccessSoftClass,
+} from "@/components/ui";
 import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getBoardData } from "@/lib/frontdesk";
 import { ROOM_STATUS_LABELS } from "@/lib/labels";
@@ -11,11 +18,11 @@ import { formatPhtDateTime, formatPhtTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Room board" };
 
 const STATUS_ACCENT: Record<string, string> = {
-  AVAILABLE: "border-t-brass-400",
-  OCCUPIED: "border-t-navy-900",
-  RESERVED: "border-t-brass-500",
-  CLEANING: "border-t-cream-200",
-  MAINTENANCE: "border-t-danger-700",
+  AVAILABLE: "border-t-emerald-600",
+  OCCUPIED: "border-t-ocean-600",
+  RESERVED: "border-t-amber-600",
+  CLEANING: "border-t-sky-600",
+  MAINTENANCE: "border-t-terracotta-600",
 };
 
 export default async function DashboardPage() {
@@ -58,7 +65,7 @@ export default async function DashboardPage() {
             <Link href="/reservations/new" className={btnGhostClass}>
               New reservation
             </Link>
-            <Link href="/check-in" className={btnBrassClass}>
+            <Link href="/check-in" className={btnSuccessClass}>
               Walk-in check-in
             </Link>
           </>
@@ -151,10 +158,7 @@ export default async function DashboardPage() {
                       ) : (
                         <p className="text-ink-600">Fully paid</p>
                       )}
-                      <Link
-                        href={`/stays/${stay.id}`}
-                        className="mt-2 inline-flex h-11 items-center justify-center rounded-lg bg-navy-900 px-3 text-sm font-bold text-cream-50 hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700"
-                      >
+                      <Link href={`/stays/${stay.id}`} className={`${btnPrimaryClass} mt-2`}>
                         Open folio
                       </Link>
                     </div>
@@ -167,10 +171,7 @@ export default async function DashboardPage() {
                           {formatPhtTime(arrival.plannedCheckInAt)}
                         </p>
                       ))}
-                      <Link
-                        href={`/check-in?room=${room.id}`}
-                        className="mt-2 inline-flex h-11 items-center justify-center rounded-lg border border-navy-900/30 px-3 text-sm font-semibold text-ink-900 hover:bg-navy-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700"
-                      >
+                      <Link href={`/check-in?room=${room.id}`} className={`${btnSuccessSoftClass} mt-2`}>
                         Check in
                       </Link>
                     </div>
@@ -182,10 +183,7 @@ export default async function DashboardPage() {
                           {arrival.ratePlan.name} · {formatPhtTime(arrival.plannedCheckInAt)}
                         </p>
                       ))}
-                      <Link
-                        href="/reservations"
-                        className="mt-2 inline-flex h-11 items-center justify-center rounded-lg border border-navy-900/30 px-3 text-sm font-semibold text-ink-900 hover:bg-navy-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700"
-                      >
+                      <Link href="/reservations" className={`${btnGhostClass} mt-2`}>
                         Review reservations
                       </Link>
                     </div>
