@@ -20,7 +20,7 @@ import {
 import { centavosToPesoInput, formatCentavos } from "@/lib/money";
 import { phtDateTimeLocalValue } from "@/lib/time";
 import { RatePlanForm, type RatePlanFormValues } from "./rate-plan-form";
-import { ErrorBox, Field, PageHeader, StatusPill, btnGhostClass, btnPrimaryClass, inputClass } from "./ui";
+import { ErrorBox, Field, PageHeader, StatusPill, btnGhostClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
 
 type SettingsData = Awaited<ReturnType<typeof getSettingsData>>;
 type Action = (previous: FormState, formData: FormData) => Promise<FormState>;
@@ -284,7 +284,7 @@ function RoomFields({
           name="roomTypeId"
           required
           defaultValue={room?.roomTypeId ?? roomTypes[0]?.id ?? ""}
-          className={inputClass}
+          className={selectClass}
         >
           {roomTypes.map((option) => (
             <option key={option.id} value={option.id}>
@@ -327,7 +327,7 @@ function ProductFields({
           name="category"
           defaultValue={product?.category ?? "WATER"}
           required
-          className={inputClass}
+          className={selectClass}
         >
           {PRODUCT_CATEGORY_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -391,7 +391,7 @@ function StaffFields({
         />
       </Field>
       <Field label="Role" htmlFor={`${prefix}-role`} className="w-36">
-        <select id={`${prefix}-role`} name="role" defaultValue={member?.role ?? "FRONT_DESK"} required className={inputClass}>
+        <select id={`${prefix}-role`} name="role" defaultValue={member?.role ?? "FRONT_DESK"} required className={selectClass}>
           <option value="FRONT_DESK">{ROLE_LABELS.FRONT_DESK}</option>
           <option value="HOUSEKEEPING">{ROLE_LABELS.HOUSEKEEPING}</option>
           <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>

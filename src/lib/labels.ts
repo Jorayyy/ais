@@ -6,6 +6,24 @@ export const ROOM_STATUS_LABELS = {
   MAINTENANCE: "Maintenance",
 } as const;
 
+export const ROOM_STATUS_TONES = {
+  AVAILABLE: "neutral",
+  OCCUPIED: "dark",
+  RESERVED: "brass",
+  CLEANING: "warn",
+  MAINTENANCE: "danger",
+} as const;
+
+export type RoomStatusTone = (typeof ROOM_STATUS_TONES)[keyof typeof ROOM_STATUS_TONES];
+
+export function roomStatusLabel(status: string): string {
+  return ROOM_STATUS_LABELS[status as keyof typeof ROOM_STATUS_LABELS] ?? status;
+}
+
+export function roomStatusTone(status: string): RoomStatusTone {
+  return ROOM_STATUS_TONES[status as keyof typeof ROOM_STATUS_TONES] ?? "neutral";
+}
+
 export const ROLE_LABELS = {
   ADMIN: "Administrator",
   FRONT_DESK: "Front desk",

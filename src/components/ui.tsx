@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 export const inputClass =
   "h-11 w-full rounded-lg border-[1.5px] border-navy-900/30 bg-cream-50 px-3 text-[0.95rem] text-ink-900 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-ink-600/50 focus:border-brass-700 focus:ring-2 focus:ring-brass-400/40 disabled:opacity-60";
 
+export const selectClass = `${inputClass} select-field pr-9`;
+
 export const labelClass = "text-[0.8125rem] font-semibold text-ink-900";
 
 export const btnBrassClass =

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InlineForm } from "@/components/inline-form";
+import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
 import {
   PageHeader,
   StatusPill,
@@ -10,6 +11,7 @@ import {
   btnPrimaryClass,
   inputClass,
   labelClass,
+  selectClass,
 } from "@/components/ui";
 import {
   addDiscountAction,
@@ -28,6 +30,7 @@ import {
   ID_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHOD_OPTIONS,
+  PRODUCT_CATEGORY_LABELS,
   RATE_PLAN_KIND_LABELS,
 } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
@@ -69,6 +72,20 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
     : null;
   const hasLateCharge = stay.folioItems.some((item) => item.kind === "LATE_CHECKOUT" && !item.voidedAt);
   const activeBlocks = stay.ratePlan.blocks.filter((block) => block.active);
+  const productOptions: SearchSelectOption[] = products.map((product) => ({
+    value: product.id,
+    label: product.name,
+    description: PRODUCT_CATEGORY_LABELS[product.category],
+    badge: { label: formatCentavos(product.priceCentavos), tone: "neutral" },
+    keywords: `${product.name} ${product.category}`,
+  }));
+  const extendBlockOptions: SearchSelectOption[] = activeBlocks.map((block) => ({
+    value: block.id,
+    label: block.label,
+    description: `Extends by ${block.hours} ${block.hours === 1 ? "hour" : "hours"}`,
+    badge: { label: formatCentavos(block.priceCentavos), tone: "neutral" },
+    keywords: `${block.label} ${block.hours} hours ${formatCentavos(block.priceCentavos)}`,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -182,17 +199,18 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   className="mt-2 flex flex-wrap items-end gap-3"
                 >
                   <input type="hidden" name="stayId" value={stay.id} />
-                  <div className="flex min-w-[180px] flex-1 flex-col gap-1">
+                  <div className="flex min-w-[200px] flex-1 flex-col gap-1">
                     <label htmlFor="productId" className={labelClass}>
                       Product
                     </label>
-                    <select id="productId" name="productId" required className={inputClass}>
-                      {products.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.name} — {formatCentavos(product.priceCentavos)}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchSelect
+                      id="productId"
+                      name="productId"
+                      required
+                      options={productOptions}
+                      placeholder="Select a product"
+                      searchPlaceholder="Search products"
+                    />
                   </div>
                   <div className="flex w-24 flex-col gap-1">
                     <label htmlFor="productQty" className={labelClass}>
@@ -294,7 +312,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     <label htmlFor="payMethod" className={labelClass}>
                       Method
                     </label>
-                    <select id="payMethod" name="method" required className={`${inputClass} w-36`}>
+                    <select id="payMethod" name="method" required className={`${selectClass} w-44`}>
                       {PAYMENT_METHOD_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
@@ -360,17 +378,18 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   className="mt-3 flex flex-wrap items-end gap-3"
                 >
                   <input type="hidden" name="stayId" value={stay.id} />
-                  <div className="flex flex-col gap-1">
+                  <div className="flex w-full flex-col gap-1 sm:w-72">
                     <label htmlFor="extendBlock" className={labelClass}>
                       Rate block
                     </label>
-                    <select id="extendBlock" name="rateBlockId" required className={`${inputClass} w-56`}>
-                      {activeBlocks.map((block) => (
-                        <option key={block.id} value={block.id}>
-                          {block.label} — {formatCentavos(block.priceCentavos)} (+{block.hours}h)
-                        </option>
-                      ))}
-                    </select>
+                    <SearchSelect
+                      id="extendBlock"
+                      name="rateBlockId"
+                      required
+                      options={extendBlockOptions}
+                      placeholder="Select a rate block"
+                      searchPlaceholder="Search rate blocks"
+                    />
                   </div>
                 </InlineForm>
               ) : (

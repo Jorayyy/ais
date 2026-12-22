@@ -34,7 +34,7 @@ export function InlineForm({
       {state.formError ? (
         <p
           role="alert"
-          className="w-full rounded-xl border border-danger-700/25 bg-danger-700/8 px-3 py-2 text-sm font-medium text-danger-700"
+          className="col-span-full w-full rounded-xl border border-danger-700/25 bg-danger-700/8 px-3 py-2 text-sm font-medium text-danger-700"
         >
           {state.formError}
         </p>
@@ -42,7 +42,7 @@ export function InlineForm({
       {fieldErrors.length > 0 ? (
         <ul
           role="alert"
-          className="w-full list-inside list-disc rounded-xl border border-danger-700/25 bg-danger-700/8 px-3 py-2 text-sm font-medium text-danger-700"
+          className="col-span-full w-full list-inside list-disc rounded-xl border border-danger-700/25 bg-danger-700/8 px-3 py-2 text-sm font-medium text-danger-700"
         >
           {fieldErrors.map(([field, message]) => (
             <li key={field}>{message}</li>

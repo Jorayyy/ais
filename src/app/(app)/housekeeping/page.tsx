@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { InlineForm } from "@/components/inline-form";
+import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
 import {
   EmptyState,
+  Field,
   PageHeader,
   StatusPill,
   btnBrassClass,
@@ -11,6 +13,7 @@ import {
   btnPrimaryClass,
   inputClass,
   labelClass,
+  selectClass,
 } from "@/components/ui";
 import {
   assignTaskAction,
@@ -30,6 +33,8 @@ import {
   TASK_PRIORITY_OPTIONS,
   TASK_STATUS_LABELS,
   TASK_TYPE_LABELS,
+  roomStatusLabel,
+  roomStatusTone,
 } from "@/lib/labels";
 import { formatPhtDateTime } from "@/lib/time";
 
@@ -42,29 +47,23 @@ const PRIORITY_STYLES: Record<string, string> = {
   URGENT: "border-danger-700/40 bg-danger-700/10 text-danger-700",
 };
 
-function AssigneeOptions({
-  staff,
-  currentId,
-  currentName,
-}: {
-  staff: { id: string; name: string }[];
-  currentId?: string | null;
-  currentName?: string | null;
-}) {
-  const currentIsActive = currentId ? staff.some((member) => member.id === currentId) : true;
-  return (
-    <>
-      <option value="">Unassigned</option>
-      {staff.map((member) => (
-        <option key={member.id} value={member.id}>
-          {member.name}
-        </option>
-      ))}
-      {currentId && !currentIsActive ? (
-        <option value={currentId}>{currentName ?? "Current assignee"} (inactive)</option>
-      ) : null}
-    </>
-  );
+function assigneeOptions(
+  staff: { id: string; name: string }[],
+  currentId?: string | null,
+  currentName?: string | null,
+): SearchSelectOption[] {
+  const options: SearchSelectOption[] = [
+    { value: "", label: "Unassigned", description: "Leave this task for anyone", keywords: "unassigned none" },
+    ...staff.map((member) => ({ value: member.id, label: member.name, keywords: member.name })),
+  ];
+  if (currentId && !staff.some((member) => member.id === currentId)) {
+    options.push({
+      value: currentId,
+      label: currentName ?? "Current assignee",
+      description: "Inactive staff",
+    });
+  }
+  return options;
 }
 
 export default async function HousekeepingPage() {
@@ -73,6 +72,13 @@ export default async function HousekeepingPage() {
   const isAdmin = session.role === "ADMIN";
   const canManage = session.role !== "HOUSEKEEPING";
   const { rooms, tasks, doneTasks, staff } = await getHousekeepingData();
+  const roomOptions: SearchSelectOption[] = rooms.map((room) => ({
+    value: room.id,
+    label: `Room ${room.number}`,
+    description: `Floor ${room.floor} · ${room.roomType.name}`,
+    badge: { label: roomStatusLabel(room.status), tone: roomStatusTone(room.status) },
+    keywords: `${room.number} ${room.status} floor ${room.floor} ${room.roomType.name}`,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -110,63 +116,54 @@ export default async function HousekeepingPage() {
           <InlineForm
             action={createTaskAction}
             submitLabel="Create task"
-            buttonClassName={btnPrimaryClass}
-            className="mt-3 flex flex-wrap items-end gap-3"
+            buttonClassName={`${btnPrimaryClass} w-full self-end sm:col-span-2 lg:col-span-3`}
+            className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
           >
-            <div className="flex flex-col gap-1">
-              <label htmlFor="taskRoom" className={labelClass}>
-                Room
-              </label>
-              <select id="taskRoom" name="roomId" required className={`${inputClass} w-56`}>
-                {rooms.map((room) => (
-                  <option key={room.id} value={room.id}>
-                    Room {room.number} · {ROOM_STATUS_LABELS[room.status]} · Floor {room.floor}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="taskType" className={labelClass}>
-                Type
-              </label>
-              <select id="taskType" name="type" defaultValue="HOUSEKEEPING" required className={`${inputClass} w-48`}>
+            <Field label="Room" htmlFor="taskRoom" className="lg:col-span-4">
+              <SearchSelect
+                id="taskRoom"
+                name="roomId"
+                required
+                options={roomOptions}
+                placeholder="Select a room"
+                searchPlaceholder="Search rooms"
+              />
+            </Field>
+            <Field label="Type" htmlFor="taskType" className="lg:col-span-3">
+              <select id="taskType" name="type" defaultValue="HOUSEKEEPING" required className={selectClass}>
                 <option value="HOUSEKEEPING">Housekeeping</option>
                 <option value="MAINTENANCE">Maintenance</option>
               </select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="taskPriority" className={labelClass}>
-                Priority
-              </label>
-              <select id="taskPriority" name="priority" defaultValue="NORMAL" required className={`${inputClass} w-32`}>
+            </Field>
+            <Field label="Priority" htmlFor="taskPriority" className="lg:col-span-2">
+              <select id="taskPriority" name="priority" defaultValue="NORMAL" required className={selectClass}>
                 {TASK_PRIORITY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
-            </div>
+            </Field>
             {isAdmin ? (
-              <div className="flex flex-col gap-1">
-                <label htmlFor="taskAssignee" className={labelClass}>
-                  Assign to
-                </label>
-                <select id="taskAssignee" name="assignedToId" defaultValue="" className={`${inputClass} w-44`}>
-                  <AssigneeOptions staff={staff} />
-                </select>
-              </div>
+              <Field label="Assign to" htmlFor="taskAssignee" className="lg:col-span-3">
+                <SearchSelect
+                  id="taskAssignee"
+                  name="assignedToId"
+                  options={assigneeOptions(staff)}
+                  defaultValue=""
+                  placeholder="Unassigned"
+                  searchPlaceholder="Search staff"
+                />
+              </Field>
             ) : null}
-            <div className="flex min-w-[220px] flex-1 flex-col gap-1">
-              <label htmlFor="taskDescription" className={labelClass}>
-                Note or problem
-              </label>
+            <Field label="Note or problem" htmlFor="taskDescription" className="sm:col-span-2 lg:col-span-9">
               <input
                 id="taskDescription"
                 name="description"
                 placeholder="Optional note; required for maintenance"
                 className={inputClass}
               />
-            </div>
+            </Field>
           </InlineForm>
         )}
       </section>
@@ -225,22 +222,18 @@ export default async function HousekeepingPage() {
                     className="mt-3 flex flex-wrap items-end gap-2"
                   >
                     <input type="hidden" name="taskId" value={task.id} />
-                    <div className="flex flex-col gap-1">
+                    <div className="flex w-full flex-col gap-1 sm:w-64">
                       <label htmlFor={`assign-${task.id}`} className={labelClass}>
                         Assigned to
                       </label>
-                      <select
+                      <SearchSelect
                         id={`assign-${task.id}`}
                         name="assignedToId"
+                        options={assigneeOptions(staff, task.assignedToId, task.assignedTo?.name)}
                         defaultValue={task.assignedToId ?? ""}
-                        className={`${inputClass} w-48`}
-                      >
-                        <AssigneeOptions
-                          staff={staff}
-                          currentId={task.assignedToId}
-                          currentName={task.assignedTo?.name}
-                        />
-                      </select>
+                        placeholder="Unassigned"
+                        searchPlaceholder="Search staff"
+                      />
                     </div>
                   </InlineForm>
                 ) : null}
@@ -264,7 +257,7 @@ export default async function HousekeepingPage() {
                         name="priority"
                         defaultValue={task.priority}
                         required
-                        className={`${inputClass} w-32`}
+                        className={`${selectClass} w-32`}
                       >
                         {TASK_PRIORITY_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -274,22 +267,18 @@ export default async function HousekeepingPage() {
                       </select>
                     </div>
                     {isAdmin ? (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex w-full flex-col gap-1 sm:w-56">
                         <label htmlFor={`edit-assignee-${task.id}`} className={labelClass}>
                           Assign to
                         </label>
-                        <select
+                        <SearchSelect
                           id={`edit-assignee-${task.id}`}
                           name="assignedToId"
+                          options={assigneeOptions(staff, task.assignedToId, task.assignedTo?.name)}
                           defaultValue={task.assignedToId ?? ""}
-                          className={`${inputClass} w-44`}
-                        >
-                          <AssigneeOptions
-                            staff={staff}
-                            currentId={task.assignedToId}
-                            currentName={task.assignedTo?.name}
-                          />
-                        </select>
+                          placeholder="Unassigned"
+                          searchPlaceholder="Search staff"
+                        />
                       </div>
                     ) : null}
                     <div className="flex min-w-[220px] flex-1 flex-col gap-1">

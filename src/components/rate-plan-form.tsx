@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveRatePlanAction } from "@/lib/actions/settings";
 import type { FormState } from "@/lib/actions/common";
-import { ErrorBox, Field, btnGhostClass, btnPrimaryClass, inputClass } from "./ui";
+import { ErrorBox, Field, btnGhostClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
 
 export interface RatePlanFormValues {
   id?: string;
@@ -101,7 +101,7 @@ export function RatePlanForm({
               name="roomTypeId"
               required
               defaultValue={values.roomTypeId}
-              className={inputClass}
+              className={selectClass}
             >
               {roomTypes.map((roomType) => (
                 <option key={roomType.id} value={roomType.id}>
@@ -116,7 +116,7 @@ export function RatePlanForm({
               name="kind"
               value={kind}
               onChange={(event) => setKind(event.target.value as RatePlanFormValues["kind"])}
-              className={inputClass}
+              className={selectClass}
             >
               <option value="OVERNIGHT">Overnight</option>
               <option value="HOURLY">Hourly</option>

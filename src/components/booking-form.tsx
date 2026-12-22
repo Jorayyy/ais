@@ -4,11 +4,17 @@ import { useActionState, useState } from "react";
 import { createReservationAction } from "@/lib/actions/reservations";
 import { walkInCheckInAction } from "@/lib/actions/stays";
 import type { PlanOption, RoomOption } from "@/lib/frontdesk";
-import { ID_TYPE_OPTIONS, RATE_PLAN_KIND_LABELS } from "@/lib/labels";
+import {
+  ID_TYPE_OPTIONS,
+  RATE_PLAN_KIND_LABELS,
+  roomStatusLabel,
+  roomStatusTone,
+} from "@/lib/labels";
 import { formatCentavos, parsePesoToCentavos } from "@/lib/money";
 import { quoteStay } from "@/lib/rates/engine";
 import { formatPhtDateTime } from "@/lib/time";
-import { ErrorBox, Field, btnBrassClass, inputClass } from "./ui";
+import { SearchSelect, type SearchSelectOption, type SearchSelectTone } from "./search-select";
+import { ErrorBox, Field, btnBrassClass, inputClass, selectClass } from "./ui";
 
 export function BookingForm({
   mode,
@@ -87,6 +93,31 @@ export function BookingForm({
 
   const errors = state.fieldErrors ? Object.values(state.fieldErrors) : [];
 
+  const roomOptions: SearchSelectOption[] = rooms.map((item) => ({
+    value: item.id,
+    label: `Room ${item.number}`,
+    description: `Floor ${item.floor} · ${item.roomTypeName}`,
+    badge: { label: roomStatusLabel(item.status), tone: roomStatusTone(item.status) },
+    keywords: `${item.number} ${item.status} floor ${item.floor} ${item.roomTypeName}`,
+  }));
+  const planOptions: SearchSelectOption[] = roomPlans.map((item) => ({
+    value: item.id,
+    label: item.name,
+    description:
+      item.kind !== "HOURLY" && item.checkOutTime ? `Check-out ${item.checkOutTime}` : "Hourly stay blocks",
+    badge: {
+      label: RATE_PLAN_KIND_LABELS[item.kind],
+      tone: (item.kind === "PROMO" ? "warn" : item.kind === "OVERNIGHT" ? "brass" : "neutral") as SearchSelectTone,
+    },
+    keywords: `${item.name} ${item.kind} ${item.checkOutTime ?? ""}`,
+  }));
+  const blockOptions: SearchSelectOption[] = blocks.map((item) => ({
+    value: item.id,
+    label: item.label,
+    badge: { label: formatCentavos(item.priceCentavos), tone: "neutral" },
+    keywords: `${item.label} ${item.hours} hours ${formatCentavos(item.priceCentavos)}`,
+  }));
+
   if (rooms.length === 0) {
     return (
       <ErrorBox>
@@ -128,7 +159,7 @@ export function BookingForm({
               />
             </Field>
             <Field label="ID type" htmlFor="idType">
-              <select id="idType" name="idType" defaultValue="" className={inputClass}>
+              <select id="idType" name="idType" defaultValue="" className={selectClass}>
                 <option value="">None</option>
                 {ID_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -155,24 +186,20 @@ export function BookingForm({
           </legend>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Room" htmlFor="roomId" hint={`Capacity ${room?.capacity ?? 2} guests`}>
-              <select
+              <SearchSelect
                 id="roomId"
                 name="roomId"
                 required
+                options={roomOptions}
                 value={room?.id ?? ""}
-                onChange={(event) => {
-                  setRoomId(event.target.value);
+                onChange={(nextRoomId) => {
+                  setRoomId(nextRoomId);
                   setPlanId("");
                   setBlockId("");
                 }}
-                className={inputClass}
-              >
-                {rooms.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    Room {item.number} · {item.roomTypeName}
-                  </option>
-                ))}
-              </select>
+                placeholder="Select a room"
+                searchPlaceholder="Search rooms"
+              />
             </Field>
 
             {mode === "reservation" ? (
@@ -190,45 +217,35 @@ export function BookingForm({
             ) : null}
 
             <Field label="Rate plan" htmlFor="ratePlanId">
-              <select
+              <SearchSelect
                 id="ratePlanId"
                 name="ratePlanId"
                 required
+                options={planOptions}
                 value={plan?.id ?? ""}
-                onChange={(event) => {
-                  setPlanId(event.target.value);
+                onChange={(nextPlanId) => {
+                  setPlanId(nextPlanId);
                   setBlockId("");
                   setNights(1);
                 }}
-                className={inputClass}
                 disabled={roomPlans.length === 0}
-              >
-                {roomPlans.length === 0 ? <option value="">No plans for this room type</option> : null}
-                {roomPlans.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {RATE_PLAN_KIND_LABELS[item.kind]}
-                    {item.kind !== "HOURLY" && item.checkOutTime ? ` · out ${item.checkOutTime}` : ""}
-                  </option>
-                ))}
-              </select>
+                placeholder="No plans for this room type"
+                searchPlaceholder="Search rate plans"
+              />
             </Field>
 
             <Field label="Rate block" htmlFor="rateBlockId">
-              <select
+              <SearchSelect
                 id="rateBlockId"
                 name="rateBlockId"
                 required
+                options={blockOptions}
                 value={block?.id ?? ""}
-                onChange={(event) => setBlockId(event.target.value)}
-                className={inputClass}
+                onChange={setBlockId}
                 disabled={blocks.length === 0}
-              >
-                {blocks.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label} — {formatCentavos(item.priceCentavos)}
-                  </option>
-                ))}
-              </select>
+                placeholder="No rate blocks"
+                searchPlaceholder="Search rate blocks"
+              />
             </Field>
 
             {plan && plan.kind !== "HOURLY" ? (
