@@ -227,7 +227,7 @@ export async function getReservationsData() {
 }
 
 export async function getHousekeepingData() {
-  const [rooms, tasks, doneTasks] = await Promise.all([
+  const [rooms, tasks, doneTasks, staff] = await Promise.all([
     prisma.room.findMany({
       where: { active: true },
       include: { roomType: true },
@@ -248,8 +248,13 @@ export async function getHousekeepingData() {
       orderBy: { completedAt: "desc" },
       take: 8,
     }),
+    prisma.user.findMany({
+      where: { active: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
-  return { rooms, tasks, doneTasks };
+  return { rooms, tasks, doneTasks, staff };
 }
 
 export async function getShiftReport(dateKey: string) {

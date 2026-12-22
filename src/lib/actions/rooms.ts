@@ -4,49 +4,150 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { phtDateKey, phtDayRange } from "@/lib/time";
-import { actionUser, dbError, formStateFromZod, optionalText, text, type FormState } from "./common";
+import { actionUser, adminOnly, dbError, formStateFromZod, optionalText, text, type FormState } from "./common";
 
-const maintenanceSchema = z.object({
+const prioritySchema = z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]);
+
+const createTaskSchema = z.object({
   roomId: z.string().min(1, "Choose a room"),
-  description: z.string().trim().min(3, "Describe the problem").max(300),
-  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
+  type: z.enum(["HOUSEKEEPING", "MAINTENANCE"]),
+  priority: prioritySchema,
+  description: z.string().trim().max(300).optional(),
+  assignedToId: z.string().optional(),
 });
 
-export async function createMaintenanceTaskAction(
-  _previous: FormState,
-  formData: FormData,
-): Promise<FormState> {
+export async function createTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
 
-  const parsed = maintenanceSchema.safeParse({
+  const isAdmin = access.user.role === "ADMIN";
+  const parsed = createTaskSchema.safeParse({
     roomId: text(formData, "roomId"),
-    description: text(formData, "description"),
+    type: text(formData, "type"),
     priority: text(formData, "priority"),
+    description: optionalText(formData, "description") ?? undefined,
+    assignedToId: isAdmin ? text(formData, "assignedToId") || undefined : undefined,
   });
   if (!parsed.success) return formStateFromZod(parsed.error);
 
   const room = await prisma.room.findUnique({ where: { id: parsed.data.roomId } });
-  if (!room) return { formError: "That room no longer exists." };
-  if (room.status === "OCCUPIED") return { formError: "Check the guest out before locking the room." };
+  if (!room || !room.active) return { formError: "That room is not available." };
+
+  const note = parsed.data.description?.trim() ?? "";
+  if (parsed.data.type === "MAINTENANCE" && note.length < 3) {
+    return { fieldErrors: { description: "Describe what needs fixing (at least 3 characters)." } };
+  }
+
+  let assignedToId: string | null = null;
+  if (parsed.data.assignedToId) {
+    const assignee = await prisma.user.findUnique({
+      where: { id: parsed.data.assignedToId },
+      select: { id: true, active: true },
+    });
+    if (!assignee || !assignee.active) return { fieldErrors: { assignedToId: "Choose an active staff account." } };
+    assignedToId = assignee.id;
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.room.update({ where: { id: room.id }, data: { status: "MAINTENANCE" } });
       await tx.roomTask.create({
         data: {
           roomId: room.id,
-          type: "MAINTENANCE",
+          type: parsed.data.type,
           priority: parsed.data.priority,
-          description: parsed.data.description,
+          description: note || `Turn over room ${room.number}`,
+          assignedToId,
           createdById: access.user.id,
         },
       });
+      if (room.status !== "OCCUPIED") {
+        await tx.room.update({
+          where: { id: room.id },
+          data: { status: parsed.data.type === "MAINTENANCE" ? "MAINTENANCE" : "CLEANING" },
+        });
+      }
     });
   } catch (error) {
     return { formError: dbError(error) };
   }
 
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function assignTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const access = await actionUser();
+  if ("state" in access) return access.state;
+  const denied = adminOnly(access.user);
+  if (denied) return denied;
+
+  const taskId = text(formData, "taskId");
+  const assignedToId = text(formData, "assignedToId") || null;
+  const task = await prisma.roomTask.findUnique({ where: { id: taskId } });
+  if (!task) return { formError: "That task no longer exists." };
+  if (task.status === "DONE" || task.status === "CANCELLED") {
+    return { formError: "Closed tasks cannot be reassigned. Reopen it first." };
+  }
+
+  if (assignedToId) {
+    const assignee = await prisma.user.findUnique({
+      where: { id: assignedToId },
+      select: { id: true, active: true },
+    });
+    if (!assignee || !assignee.active) return { fieldErrors: { assignedToId: "Choose an active staff account." } };
+  }
+
+  await prisma.roomTask.update({ where: { id: task.id }, data: { assignedToId } });
+  revalidatePath("/", "layout");
+  return {};
+}
+
+const editTaskSchema = z.object({
+  taskId: z.string().min(1),
+  priority: prioritySchema,
+  description: z.string().trim().min(3, "Write a short note (at least 3 characters)").max(300),
+  assignedToId: z.string().optional(),
+});
+
+export async function editTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const access = await actionUser();
+  if ("state" in access) return access.state;
+
+  const isAdmin = access.user.role === "ADMIN";
+  const parsed = editTaskSchema.safeParse({
+    taskId: text(formData, "taskId"),
+    priority: text(formData, "priority"),
+    description: text(formData, "description"),
+    assignedToId: isAdmin ? text(formData, "assignedToId") || undefined : undefined,
+  });
+  if (!parsed.success) return formStateFromZod(parsed.error);
+
+  const task = await prisma.roomTask.findUnique({ where: { id: parsed.data.taskId } });
+  if (!task) return { formError: "That task no longer exists." };
+  if (task.status === "DONE" || task.status === "CANCELLED") {
+    return { formError: "That task is closed. Reopen it before editing." };
+  }
+
+  let assignedToId: string | null | undefined;
+  if (isAdmin) {
+    assignedToId = parsed.data.assignedToId ?? null;
+    if (assignedToId) {
+      const assignee = await prisma.user.findUnique({
+        where: { id: assignedToId },
+        select: { id: true, active: true },
+      });
+      if (!assignee || !assignee.active) return { fieldErrors: { assignedToId: "Choose an active staff account." } };
+    }
+  }
+
+  await prisma.roomTask.update({
+    where: { id: task.id },
+    data: {
+      priority: parsed.data.priority,
+      description: parsed.data.description,
+      ...(isAdmin ? { assignedToId } : {}),
+    },
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -62,8 +163,22 @@ export async function startTaskAction(_previous: FormState, formData: FormData):
 
   await prisma.roomTask.update({
     where: { id: task.id },
-    data: { status: "IN_PROGRESS", startedAt: new Date(), assignedToId: access.user.id },
+    data: { status: "IN_PROGRESS", startedAt: new Date(), assignedToId: task.assignedToId ?? access.user.id },
   });
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function pauseTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const access = await actionUser();
+  if ("state" in access) return access.state;
+
+  const taskId = text(formData, "taskId");
+  const task = await prisma.roomTask.findUnique({ where: { id: taskId } });
+  if (!task) return { formError: "That task no longer exists." };
+  if (task.status !== "IN_PROGRESS") return { formError: "Only a task in progress can be paused." };
+
+  await prisma.roomTask.update({ where: { id: task.id }, data: { status: "OPEN", startedAt: null } });
   revalidatePath("/", "layout");
   return {};
 }
@@ -147,6 +262,42 @@ export async function cancelTaskAction(_previous: FormState, formData: FormData)
         await tx.room.update({
           where: { id: task.roomId },
           data: { status: arrivalToday > 0 ? "RESERVED" : "AVAILABLE" },
+        });
+      }
+    });
+  } catch (error) {
+    return { formError: dbError(error) };
+  }
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function reopenTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const access = await actionUser();
+  if ("state" in access) return access.state;
+
+  const taskId = text(formData, "taskId");
+  const task = await prisma.roomTask.findUnique({ where: { id: taskId } });
+  if (!task) return { formError: "That task no longer exists." };
+  if (task.status !== "DONE" && task.status !== "CANCELLED") {
+    return { formError: "Only a closed task can be reopened." };
+  }
+
+  const description =
+    task.status === "CANCELLED" ? task.description.replace(/ · Cancelled: [\s\S]*$/, "") : task.description;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.roomTask.update({
+        where: { id: task.id },
+        data: { status: "OPEN", startedAt: null, completedAt: null, description },
+      });
+      const room = await tx.room.findUnique({ where: { id: task.roomId } });
+      if (room && room.status !== "OCCUPIED") {
+        await tx.room.update({
+          where: { id: room.id },
+          data: { status: task.type === "MAINTENANCE" ? "MAINTENANCE" : "CLEANING" },
         });
       }
     });
