@@ -101,3 +101,7 @@ export function adminOnly(user: SessionUser): FormState | null {
   return user.role === "ADMIN" ? null : { formError: "Only an administrator can do that." };
 }
 
+export function deskOnly(user: SessionUser): FormState | null {
+  return user.role === "HOUSEKEEPING" ? { formError: "Housekeeping accounts can only manage housekeeping tasks." } : null;
+}
+

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { formatCentavos } from "@/lib/money";
 import {
   balanceDue,
@@ -18,6 +19,7 @@ import {
   actionUser,
   adminOnly,
   dbError,
+  deskOnly,
   formStateFromZod,
   optionalPeso,
   optionalText,
@@ -68,6 +70,8 @@ const walkInSchema = z
 export async function walkInCheckInAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const parsed = walkInSchema.safeParse({
     guestFullName: text(formData, "guestFullName"),
@@ -151,6 +155,13 @@ export async function walkInCheckInAction(_previous: FormState, formData: FormDa
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "WALK_IN_CHECK_IN",
+    entity: "Stay",
+    entityId: stayId,
+    summary: `Checked in walk-in ${parsed.data.guestFullName} to Room ${room.number}`,
+  });
   revalidatePath("/", "layout");
   redirect(`/stays/${stayId}`);
 }
@@ -164,6 +175,8 @@ const productLineSchema = z.object({
 export async function addProductAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const parsed = productLineSchema.safeParse({
     stayId: text(formData, "stayId"),
@@ -192,6 +205,13 @@ export async function addProductAction(_previous: FormState, formData: FormData)
     },
   });
 
+  await logAudit({
+    userId: access.user.id,
+    action: "FOLIO_ADD_PRODUCT",
+    entity: "Stay",
+    entityId: stay.id,
+    summary: `Added ${parsed.data.qty} x ${product.name} (${formatCentavos(product.priceCentavos * parsed.data.qty)})`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -207,6 +227,8 @@ const paymentSchema = z.object({
 export async function addPaymentAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const parsed = paymentSchema.safeParse({
     stayId: text(formData, "stayId"),
@@ -244,7 +266,7 @@ export async function addPaymentAction(_previous: FormState, formData: FormData)
     changeCentavos = tenderedCentavos - amount;
   }
 
-  await prisma.payment.create({
+  const payment = await prisma.payment.create({
     data: {
       stayId: stay.id,
       method: parsed.data.method,
@@ -256,6 +278,13 @@ export async function addPaymentAction(_previous: FormState, formData: FormData)
     },
   });
 
+  await logAudit({
+    userId: access.user.id,
+    action: "PAYMENT_ADD",
+    entity: "Payment",
+    entityId: payment.id,
+    summary: `Received ${formatCentavos(amount)} via ${parsed.data.method}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -263,6 +292,8 @@ export async function addPaymentAction(_previous: FormState, formData: FormData)
 export async function checkoutAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const stayId = text(formData, "stayId");
   const stay = await prisma.stay.findUnique({
@@ -342,6 +373,13 @@ export async function checkoutAction(_previous: FormState, formData: FormData): 
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "CHECK_OUT",
+    entity: "Stay",
+    entityId: stay.id,
+    summary: `Checked out ${stay.guest.fullName} from Room ${stay.room.number} (${stay.code})`,
+  });
   revalidatePath("/", "layout");
   redirect(`/stays/${stay.id}/receipt`);
 }
@@ -370,6 +408,8 @@ const extendSchema = z
 export async function extendStayAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const parsed = extendSchema.safeParse({
     stayId: text(formData, "stayId"),
@@ -426,6 +466,13 @@ export async function extendStayAction(_previous: FormState, formData: FormData)
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "STAY_EXTEND",
+    entity: "Stay",
+    entityId: stay.id,
+    summary: `Extended stay ${stay.code} by ${hours} ${hours === 1 ? "hour" : "hours"} (${formatCentavos(amountCentavos)})`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -474,6 +521,13 @@ export async function setLateCheckoutAction(_previous: FormState, formData: Form
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "LATE_CHECKOUT_SET",
+    entity: "Stay",
+    entityId: stay.id,
+    summary: `Set late check-out fee ${formatCentavos(parsed.data.amount)}: ${parsed.data.reason}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -513,6 +567,13 @@ export async function addDiscountAction(_previous: FormState, formData: FormData
     },
   });
 
+  await logAudit({
+    userId: access.user.id,
+    action: "DISCOUNT_ADD",
+    entity: "Stay",
+    entityId: stay.id,
+    summary: `Added discount ${formatCentavos(parsed.data.amount)}: ${parsed.data.reason}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -531,6 +592,13 @@ export async function voidFolioItemAction(_previous: FormState, formData: FormDa
   await prisma.folioItem.update({
     where: { id: itemId },
     data: { voidedAt: new Date(), voidedById: access.user.id },
+  });
+  await logAudit({
+    userId: access.user.id,
+    action: "FOLIO_VOID",
+    entity: "FolioItem",
+    entityId: item.id,
+    summary: `Voided folio item: ${item.description} (${formatCentavos(item.amountCentavos)})`,
   });
   revalidatePath("/", "layout");
   return {};
@@ -553,6 +621,13 @@ export async function voidPaymentAction(_previous: FormState, formData: FormData
   await prisma.payment.update({
     where: { id: paymentId },
     data: { voidedAt: new Date(), voidedById: access.user.id, voidReason: reason.data },
+  });
+  await logAudit({
+    userId: access.user.id,
+    action: "PAYMENT_VOID",
+    entity: "Payment",
+    entityId: payment.id,
+    summary: `Voided ${formatCentavos(payment.amountCentavos)} ${payment.method} payment: ${reason.data}`,
   });
   revalidatePath("/", "layout");
   return {};

@@ -3,7 +3,13 @@
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormState } from "@/lib/actions/common";
 import type { getSettingsData } from "@/lib/frontdesk";
-import { saveProductAction, saveRoomAction, saveRoomTypeAction, saveStaffAction } from "@/lib/actions/settings";
+import {
+  saveHotelSettingsAction,
+  saveProductAction,
+  saveRoomAction,
+  saveRoomTypeAction,
+  saveStaffAction,
+} from "@/lib/actions/settings";
 import {
   PRODUCT_CATEGORY_LABELS,
   PRODUCT_CATEGORY_OPTIONS,
@@ -387,6 +393,7 @@ function StaffFields({
       <Field label="Role" htmlFor={`${prefix}-role`} className="w-36">
         <select id={`${prefix}-role`} name="role" defaultValue={member?.role ?? "FRONT_DESK"} required className={inputClass}>
           <option value="FRONT_DESK">{ROLE_LABELS.FRONT_DESK}</option>
+          <option value="HOUSEKEEPING">{ROLE_LABELS.HOUSEKEEPING}</option>
           <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>
         </select>
       </Field>
@@ -436,7 +443,7 @@ const newPlanValues = (roomTypeId: string): RatePlanFormValues => ({
 });
 
 export function SettingsClient({ data, currentUserId }: { data: SettingsData; currentUserId: string }) {
-  const { roomTypes, rooms, plans, products, staff } = data;
+  const { roomTypes, rooms, plans, products, staff, hotel } = data;
   const [toast, setToast] = useState<Toast | null>(null);
   const [planAddKey, setPlanAddKey] = useState(0);
   const [editing, setEditing] = useState<Record<string, string | null>>({});
@@ -461,6 +468,32 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
         title="Settings"
         description="Set up in order: room types, rooms, then rate plans. Products and staff accounts are optional. Changes apply to the front desk immediately."
       />
+
+      <Section title="Hotel details" count={1} hint="Shown on hotel documents such as receipts and invoices.">
+        <div className={cardClass}>
+          <EditorForm
+            action={saveHotelSettingsAction}
+            submitLabel="Save hotel details"
+            onSaved={() => showToast("Hotel details saved")}
+          >
+            <Field label="Hotel name" htmlFor="hotel-name" className="w-full sm:w-64">
+              <input id="hotel-name" name="name" required defaultValue={hotel.name} className={inputClass} />
+            </Field>
+            <Field label="Address" htmlFor="hotel-address" className="w-full sm:w-72">
+              <input id="hotel-address" name="address" defaultValue={hotel.address ?? ""} className={inputClass} />
+            </Field>
+            <Field label="Phone" htmlFor="hotel-phone" className="w-40">
+              <input id="hotel-phone" name="phone" defaultValue={hotel.phone ?? ""} className={inputClass} />
+            </Field>
+            <Field label="Email" htmlFor="hotel-email" className="w-full sm:w-56">
+              <input id="hotel-email" name="email" type="email" defaultValue={hotel.email ?? ""} className={inputClass} />
+            </Field>
+            <Field label="TIN (optional)" htmlFor="hotel-tin" className="w-44">
+              <input id="hotel-tin" name="tin" defaultValue={hotel.tin ?? ""} className={inputClass} />
+            </Field>
+          </EditorForm>
+        </div>
+      </Section>
 
       <Section
         title="Room types"
@@ -695,7 +728,7 @@ export function SettingsClient({ data, currentUserId }: { data: SettingsData; cu
       <Section
         title="Staff accounts"
         count={staff.length}
-        hint="People who can sign in. Front desk handles stays; administrators can also override rates and change settings."
+        hint="People who can sign in. Front desk handles stays; housekeeping sees only the housekeeping page; administrators can also override rates and change settings."
         defaultOpen={false}
       >
         <div className={cardClass}>

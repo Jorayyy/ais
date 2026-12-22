@@ -9,6 +9,7 @@ export const ROOM_STATUS_LABELS = {
 export const ROLE_LABELS = {
   ADMIN: "Administrator",
   FRONT_DESK: "Front desk",
+  HOUSEKEEPING: "Housekeeping",
 } as const;
 
 export const RATE_PLAN_KIND_LABELS = {

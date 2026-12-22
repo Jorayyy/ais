@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { phtDateKey, phtDayRange } from "@/lib/time";
-import { actionUser, adminOnly, dbError, formStateFromZod, optionalText, text, type FormState } from "./common";
+import { actionUser, adminOnly, dbError, deskOnly, formStateFromZod, optionalText, text, type FormState } from "./common";
 
 const prioritySchema = z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]);
 
@@ -48,9 +49,10 @@ export async function createTaskAction(_previous: FormState, formData: FormData)
     assignedToId = assignee.id;
   }
 
+  let taskId = "";
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.roomTask.create({
+      const task = await tx.roomTask.create({
         data: {
           roomId: room.id,
           type: parsed.data.type,
@@ -60,6 +62,7 @@ export async function createTaskAction(_previous: FormState, formData: FormData)
           createdById: access.user.id,
         },
       });
+      taskId = task.id;
       if (room.status !== "OCCUPIED") {
         await tx.room.update({
           where: { id: room.id },
@@ -71,6 +74,13 @@ export async function createTaskAction(_previous: FormState, formData: FormData)
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_CREATE",
+    entity: "RoomTask",
+    entityId: taskId,
+    summary: `Created ${parsed.data.type.toLowerCase()} task for Room ${room.number}: ${note || `Turn over room ${room.number}`}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -89,15 +99,24 @@ export async function assignTaskAction(_previous: FormState, formData: FormData)
     return { formError: "Closed tasks cannot be reassigned. Reopen it first." };
   }
 
+  let assigneeName: string | null = null;
   if (assignedToId) {
     const assignee = await prisma.user.findUnique({
       where: { id: assignedToId },
-      select: { id: true, active: true },
+      select: { id: true, active: true, name: true },
     });
     if (!assignee || !assignee.active) return { fieldErrors: { assignedToId: "Choose an active staff account." } };
+    assigneeName = assignee.name;
   }
 
   await prisma.roomTask.update({ where: { id: task.id }, data: { assignedToId } });
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_ASSIGN",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Assigned "${task.description}" to ${assigneeName ?? "Unassigned"}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -112,6 +131,8 @@ const editTaskSchema = z.object({
 export async function editTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const isAdmin = access.user.role === "ADMIN";
   const parsed = editTaskSchema.safeParse({
@@ -148,6 +169,13 @@ export async function editTaskAction(_previous: FormState, formData: FormData): 
       ...(isAdmin ? { assignedToId } : {}),
     },
   });
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_EDIT",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Edited task: ${parsed.data.description} (${parsed.data.priority})`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -165,6 +193,13 @@ export async function startTaskAction(_previous: FormState, formData: FormData):
     where: { id: task.id },
     data: { status: "IN_PROGRESS", startedAt: new Date(), assignedToId: task.assignedToId ?? access.user.id },
   });
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_START",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Started task: ${task.description}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -179,6 +214,13 @@ export async function pauseTaskAction(_previous: FormState, formData: FormData):
   if (task.status !== "IN_PROGRESS") return { formError: "Only a task in progress can be paused." };
 
   await prisma.roomTask.update({ where: { id: task.id }, data: { status: "OPEN", startedAt: null } });
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_PAUSE",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Paused task: ${task.description}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -223,6 +265,13 @@ export async function completeTaskAction(_previous: FormState, formData: FormDat
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_COMPLETE",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Completed task: ${task.description}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -230,6 +279,8 @@ export async function completeTaskAction(_previous: FormState, formData: FormDat
 export async function cancelTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const taskId = text(formData, "taskId");
   const reason = optionalText(formData, "reason");
@@ -269,6 +320,13 @@ export async function cancelTaskAction(_previous: FormState, formData: FormData)
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_CANCEL",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Cancelled task: ${task.description}${reason ? ` (${reason})` : ""}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -276,6 +334,8 @@ export async function cancelTaskAction(_previous: FormState, formData: FormData)
 export async function reopenTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const taskId = text(formData, "taskId");
   const task = await prisma.roomTask.findUnique({ where: { id: taskId } });
@@ -305,6 +365,13 @@ export async function reopenTaskAction(_previous: FormState, formData: FormData)
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "TASK_REOPEN",
+    entity: "RoomTask",
+    entityId: task.id,
+    summary: `Reopened task: ${task.description}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }

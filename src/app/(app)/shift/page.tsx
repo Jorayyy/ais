@@ -7,6 +7,7 @@ import {
   inputClass,
   labelClass,
 } from "@/components/ui";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getShiftReport } from "@/lib/frontdesk";
 import { PAYMENT_METHOD_LABELS } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
@@ -20,6 +21,7 @@ export default async function ShiftPage({
 }: {
   searchParams: Promise<{ date?: string | string[] }>;
 }) {
+  await requireDeskUser();
   const params = await searchParams;
   const today = phtDateKey(new Date());
   const requested = typeof params.date === "string" ? params.date : "";

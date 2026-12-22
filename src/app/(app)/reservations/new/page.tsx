@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BookingForm } from "@/components/booking-form";
 import { PageHeader, btnGhostClass } from "@/components/ui";
-import { getSession } from "@/lib/auth/session";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getActivePlanOptions, getBookableRoomOptions } from "@/lib/frontdesk";
 import { nextQuarterHourLocalValue } from "@/lib/time";
 
 export const metadata: Metadata = { title: "New reservation" };
 
 export default async function NewReservationPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await requireDeskUser();
 
   const [rooms, plans] = await Promise.all([getBookableRoomOptions(), getActivePlanOptions()]);
 

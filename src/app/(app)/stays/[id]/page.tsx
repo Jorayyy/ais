@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { InlineForm } from "@/components/inline-form";
 import {
   PageHeader,
@@ -21,7 +21,7 @@ import {
   voidFolioItemAction,
   voidPaymentAction,
 } from "@/lib/actions/stays";
-import { getSession } from "@/lib/auth/session";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getActiveProducts, getStayDetail } from "@/lib/frontdesk";
 import {
   FOLIO_KIND_LABELS,
@@ -40,8 +40,7 @@ const smallDanger =
   "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/40 px-3 text-xs font-semibold text-danger-700 transition-colors hover:bg-danger-700/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
 
 export default async function StayPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await requireDeskUser();
   const isAdmin = session.role === "ADMIN";
 
   const { id } = await params;

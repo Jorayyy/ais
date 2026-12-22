@@ -9,12 +9,23 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
+  const isHousekeeping = session.role === "HOUSEKEEPING";
   const links = [
-    { href: "/dashboard", label: "Room board" },
-    { href: "/reservations", label: "Reservations" },
+    ...(isHousekeeping
+      ? []
+      : [
+          { href: "/dashboard", label: "Room board" },
+          { href: "/reservations", label: "Reservations" },
+        ]),
     { href: "/housekeeping", label: "Housekeeping" },
-    { href: "/shift", label: "Shift report" },
-    ...(session.role === "ADMIN" ? [{ href: "/settings", label: "Settings" }] : []),
+    ...(isHousekeeping ? [] : [{ href: "/shift", label: "Shift report" }]),
+    ...(session.role === "ADMIN"
+      ? [
+          { href: "/settings", label: "Settings" },
+          { href: "/audit", label: "Audit log" },
+        ]
+      : []),
+    { href: "/account", label: "Account" },
   ];
 
   return (
@@ -22,7 +33,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <header className="border-b-2 border-brass-400/80 bg-navy-950 text-cream-50 print:hidden">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
-            href="/dashboard"
+            href={isHousekeeping ? "/housekeeping" : "/dashboard"}
             className="font-display text-xl font-black tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-300 sm:text-2xl"
           >
             AIS HOTEL

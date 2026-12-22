@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { btnGhostClass } from "@/components/ui";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getStayDetail } from "@/lib/frontdesk";
 import { PAYMENT_METHOD_LABELS } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
@@ -12,6 +13,7 @@ import { formatPhtDateTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Receipt" };
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireDeskUser();
   const { id } = await params;
   const stay = await getStayDetail(id);
   if (!stay) notFound();

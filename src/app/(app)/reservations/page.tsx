@@ -10,6 +10,7 @@ import {
   inputClass,
 } from "@/components/ui";
 import { cancelReservationAction, checkInReservationAction } from "@/lib/actions/reservations";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getReservationsData } from "@/lib/frontdesk";
 import { RESERVATION_STATUS_LABELS } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
@@ -18,6 +19,7 @@ import { formatPhtDateTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Reservations" };
 
 export default async function ReservationsPage() {
+  await requireDeskUser();
   const { active, recent, todayStart, todayEnd } = await getReservationsData();
 
   return (

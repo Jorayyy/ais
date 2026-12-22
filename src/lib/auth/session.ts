@@ -4,7 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "ais_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12;
 
-export type SessionRole = "ADMIN" | "FRONT_DESK";
+export type SessionRole = "ADMIN" | "FRONT_DESK" | "HOUSEKEEPING";
 
 export interface SessionUser {
   id: string;
@@ -39,7 +39,7 @@ export async function readSessionToken(token: string | undefined): Promise<Sessi
       !payload.sub ||
       typeof payload.name !== "string" ||
       typeof payload.email !== "string" ||
-      (role !== "ADMIN" && role !== "FRONT_DESK")
+      (role !== "ADMIN" && role !== "FRONT_DESK" && role !== "HOUSEKEEPING")
     ) {
       return null;
     }

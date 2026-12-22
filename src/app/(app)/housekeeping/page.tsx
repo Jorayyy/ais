@@ -71,6 +71,7 @@ export default async function HousekeepingPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   const isAdmin = session.role === "ADMIN";
+  const canManage = session.role !== "HOUSEKEEPING";
   const { rooms, tasks, doneTasks, staff } = await getHousekeepingData();
 
   return (
@@ -244,6 +245,7 @@ export default async function HousekeepingPage() {
                   </InlineForm>
                 ) : null}
 
+                {canManage ? (
                 <details className="mt-3 border-t border-navy-900/10 pt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-ink-900">Edit task</summary>
                   <InlineForm
@@ -305,7 +307,9 @@ export default async function HousekeepingPage() {
                     </div>
                   </InlineForm>
                 </details>
+                ) : null}
 
+                {canManage ? (
                 <details className="mt-2 border-t border-navy-900/10 pt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-danger-700">Cancel task</summary>
                   <InlineForm
@@ -324,6 +328,7 @@ export default async function HousekeepingPage() {
                     </div>
                   </InlineForm>
                 </details>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -346,14 +351,16 @@ export default async function HousekeepingPage() {
                     {task.completedAt ? ` · ${formatPhtDateTime(task.completedAt)}` : ""}
                   </p>
                 </div>
-                <InlineForm
-                  action={reopenTaskAction}
-                  submitLabel="Reopen"
-                  buttonClassName={btnGhostClass}
-                  confirm={`Reopen this ${TASK_TYPE_LABELS[task.type].toLowerCase()} task for room ${task.room.number}?`}
-                >
-                  <input type="hidden" name="taskId" value={task.id} />
-                </InlineForm>
+                {canManage ? (
+                  <InlineForm
+                    action={reopenTaskAction}
+                    submitLabel="Reopen"
+                    buttonClassName={btnGhostClass}
+                    confirm={`Reopen this ${TASK_TYPE_LABELS[task.type].toLowerCase()} task for room ${task.room.number}?`}
+                  >
+                    <input type="hidden" name="taskId" value={task.id} />
+                  </InlineForm>
+                ) : null}
               </li>
             ))}
           </ul>

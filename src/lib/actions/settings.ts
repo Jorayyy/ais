@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/auth/password";
 import { RATE_PLAN_KINDS, ratePlanInputSchema, ratePlanUpdateSchema } from "@/lib/rates/schema";
 import { parsePesoToCentavos } from "@/lib/money";
@@ -64,6 +65,13 @@ export async function saveRoomTypeAction(_previous: FormState, formData: FormDat
   } catch (error) {
     return { formError: dbError(error) };
   }
+  await logAudit({
+    userId: access.user.id,
+    action: "ROOM_TYPE_SAVE",
+    entity: "RoomType",
+    entityId: parsed.data.id ?? null,
+    summary: `${parsed.data.id ? "Updated" : "Created"} room type ${parsed.data.name}`,
+  });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
@@ -110,6 +118,13 @@ export async function saveRoomAction(_previous: FormState, formData: FormData): 
   } catch (error) {
     return { formError: dbError(error) };
   }
+  await logAudit({
+    userId: access.user.id,
+    action: "ROOM_SAVE",
+    entity: "Room",
+    entityId: parsed.data.id ?? null,
+    summary: `${parsed.data.id ? "Updated" : "Created"} room ${parsed.data.number}`,
+  });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
@@ -277,6 +292,13 @@ export async function saveRatePlanAction(_previous: FormState, formData: FormDat
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "RATE_PLAN_SAVE",
+    entity: "RatePlan",
+    entityId: parsed.data.id ?? null,
+    summary: `${parsed.data.id ? "Updated" : "Created"} rate plan ${plan.name}`,
+  });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
@@ -320,6 +342,13 @@ export async function saveProductAction(_previous: FormState, formData: FormData
   } catch (error) {
     return { formError: dbError(error) };
   }
+  await logAudit({
+    userId: access.user.id,
+    action: "PRODUCT_SAVE",
+    entity: "Product",
+    entityId: parsed.data.id ?? null,
+    summary: `${parsed.data.id ? "Updated" : "Created"} product ${parsed.data.name}`,
+  });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
@@ -328,7 +357,7 @@ const staffBaseSchema = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1, "Name is required").max(80),
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
-  role: z.enum(["ADMIN", "FRONT_DESK"]),
+  role: z.enum(["ADMIN", "FRONT_DESK", "HOUSEKEEPING"]),
   password: z.string().optional(),
   active: z.boolean(),
 });
@@ -357,6 +386,7 @@ export async function saveStaffAction(_previous: FormState, formData: FormData):
     return { fieldErrors: { password: "Use at least 8 characters." } };
   }
 
+  let staffId = parsed.data.id ?? "";
   try {
     if (parsed.data.id) {
       const target = await prisma.user.findUnique({ where: { id: parsed.data.id } });
@@ -382,7 +412,7 @@ export async function saveStaffAction(_previous: FormState, formData: FormData):
         },
       });
     } else {
-      await prisma.user.create({
+      const created = await prisma.user.create({
         data: {
           name: parsed.data.name,
           email: parsed.data.email,
@@ -391,10 +421,74 @@ export async function saveStaffAction(_previous: FormState, formData: FormData):
           passwordHash: await hashPassword(password),
         },
       });
+      staffId = created.id;
     }
   } catch (error) {
     return { formError: dbError(error) };
   }
+  await logAudit({
+    userId: access.user.id,
+    action: "STAFF_SAVE",
+    entity: "User",
+    entityId: staffId,
+    summary: `${parsed.data.id ? "Updated" : "Created"} staff ${parsed.data.name} (${parsed.data.role})${password ? ", password changed" : ""}`,
+  });
+  revalidatePath("/", "layout");
+  return { savedAt: Date.now() };
+}
+
+const hotelSettingsSchema = z.object({
+  name: z.string().trim().min(1, "Hotel name is required").max(120),
+  address: z.string().trim().max(200).optional(),
+  phone: z.string().trim().max(40).optional(),
+  email: z.string().trim().max(120).optional(),
+  tin: z.string().trim().max(40).optional(),
+});
+
+export async function saveHotelSettingsAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const access = await actionUser();
+  if ("state" in access) return access.state;
+  const denied = adminOnly(access.user);
+  if (denied) return denied;
+
+  const parsed = hotelSettingsSchema.safeParse({
+    name: text(formData, "name"),
+    address: optionalText(formData, "address") ?? undefined,
+    phone: optionalText(formData, "phone") ?? undefined,
+    email: optionalText(formData, "email") ?? undefined,
+    tin: optionalText(formData, "tin") ?? undefined,
+  });
+  if (!parsed.success) return formStateFromZod(parsed.error);
+
+  try {
+    await prisma.hotelSettings.upsert({
+      where: { id: "default" },
+      update: {
+        name: parsed.data.name,
+        address: parsed.data.address ?? null,
+        phone: parsed.data.phone ?? null,
+        email: parsed.data.email ?? null,
+        tin: parsed.data.tin ?? null,
+      },
+      create: {
+        id: "default",
+        name: parsed.data.name,
+        address: parsed.data.address ?? null,
+        phone: parsed.data.phone ?? null,
+        email: parsed.data.email ?? null,
+        tin: parsed.data.tin ?? null,
+      },
+    });
+  } catch (error) {
+    return { formError: dbError(error) };
+  }
+  await logAudit({
+    userId: access.user.id,
+    action: "HOTEL_SETTINGS_SAVE",
+    entity: "HotelSettings",
+    entityId: "default",
+    summary: `Updated hotel details: ${parsed.data.name}`,
+  });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }

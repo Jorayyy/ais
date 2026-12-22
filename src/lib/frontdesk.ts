@@ -340,8 +340,23 @@ export async function getShiftReport(dateKey: string) {
   };
 }
 
+export async function getHotelDetails() {
+  const hotel = await prisma.hotelSettings.findUnique({ where: { id: "default" } });
+  return (
+    hotel ?? {
+      id: "default",
+      name: "AIS Hotel",
+      address: null,
+      phone: null,
+      email: null,
+      tin: null,
+      updatedAt: new Date(0),
+    }
+  );
+}
+
 export async function getSettingsData() {
-  const [roomTypes, rooms, plans, products, staff] = await Promise.all([
+  const [roomTypes, rooms, plans, products, staff, hotel] = await Promise.all([
     prisma.roomType.findMany({
       include: { _count: { select: { rooms: true, ratePlans: true } } },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -362,6 +377,7 @@ export async function getSettingsData() {
       select: { id: true, name: true, email: true, role: true, active: true, createdAt: true },
       orderBy: { createdAt: "asc" },
     }),
+    getHotelDetails(),
   ]);
-  return { roomTypes, rooms, plans, products, staff };
+  return { roomTypes, rooms, plans, products, staff, hotel };
 }

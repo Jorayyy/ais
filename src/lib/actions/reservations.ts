@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { dateTimeInputSchema } from "@/lib/rates/schema";
 import { quoteStay } from "@/lib/rates/engine";
 import { phtDateKey } from "@/lib/time";
@@ -11,6 +12,7 @@ import { createStayWithCharges, toEnginePlan } from "./stay-helpers";
 import {
   actionUser,
   dbError,
+  deskOnly,
   formStateFromZod,
   optionalPeso,
   optionalText,
@@ -59,6 +61,8 @@ const reservationSchema = z
 export async function createReservationAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const parsed = reservationSchema.safeParse({
     guestFullName: text(formData, "guestFullName"),
@@ -113,6 +117,8 @@ export async function createReservationAction(_previous: FormState, formData: Fo
     manualRateCentavos: parsed.data.manualRate,
   });
 
+  let createdId = "";
+  let createdCode = "";
   try {
     await prisma.$transaction(async (tx) => {
       const guest = await tx.guest.create({
@@ -160,6 +166,8 @@ export async function createReservationAction(_previous: FormState, formData: Fo
           endsAt: quote.expectedCheckOutAt,
         },
       });
+      createdId = reservation.id;
+      createdCode = reservation.code;
 
       if (room.status === "AVAILABLE" && phtDateKey(quote.checkInAt) === phtDateKey(new Date())) {
         await tx.room.update({ where: { id: room.id }, data: { status: "RESERVED" } });
@@ -169,6 +177,13 @@ export async function createReservationAction(_previous: FormState, formData: Fo
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "RESERVATION_CREATE",
+    entity: "Reservation",
+    entityId: createdId,
+    summary: `Reserved Room ${room.number} for ${parsed.data.guestFullName} (${createdCode})`,
+  });
   revalidatePath("/", "layout");
   redirect("/reservations");
 }
@@ -176,6 +191,8 @@ export async function createReservationAction(_previous: FormState, formData: Fo
 export async function cancelReservationAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const id = text(formData, "id");
   const reason = optionalText(formData, "reason");
@@ -214,6 +231,13 @@ export async function cancelReservationAction(_previous: FormState, formData: Fo
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "RESERVATION_CANCEL",
+    entity: "Reservation",
+    entityId: reservation.id,
+    summary: `Cancelled reservation ${reservation.code}${reason ? `: ${reason}` : ""}`,
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -221,6 +245,8 @@ export async function cancelReservationAction(_previous: FormState, formData: Fo
 export async function checkInReservationAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
+  const denied = deskOnly(access.user);
+  if (denied) return denied;
 
   const id = text(formData, "id");
   const reservation = await prisma.reservation.findUnique({
@@ -291,6 +317,13 @@ export async function checkInReservationAction(_previous: FormState, formData: F
     return { formError: dbError(error) };
   }
 
+  await logAudit({
+    userId: access.user.id,
+    action: "RESERVATION_CHECK_IN",
+    entity: "Stay",
+    entityId: stayId,
+    summary: `Checked in ${reservation.guest.fullName} to Room ${reservation.room.number} (${reservation.code})`,
+  });
   revalidatePath("/", "layout");
   redirect(`/stays/${stayId}`);
 }

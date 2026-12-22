@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   FRONT_DESK
+  HOUSEKEEPING
 }
 
 enum RoomStatus {
@@ -130,6 +131,32 @@ model User {
   transfersMade           RoomTransfer[] @relation("RoomTransferMovedBy")
   tasksAssigned           RoomTask[]     @relation("RoomTaskAssignedTo")
   tasksCreated            RoomTask[]     @relation("RoomTaskCreatedBy")
+  auditLogs               AuditLog[]
+}
+
+model HotelSettings {
+  id        String   @id @default("default")
+  name      String   @default("AIS Hotel")
+  address   String?
+  phone     String?
+  email     String?
+  tin       String?
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  summary   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
 }
 
 model RoomType {

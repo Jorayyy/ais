@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { BookingForm } from "@/components/booking-form";
 import { PageHeader } from "@/components/ui";
-import { getSession } from "@/lib/auth/session";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getActivePlanOptions, getAvailableRoomOptions } from "@/lib/frontdesk";
 
 export const metadata: Metadata = { title: "Walk-in check-in" };
@@ -12,8 +11,7 @@ export default async function CheckInPage({
 }: {
   searchParams: Promise<{ room?: string | string[] }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await requireDeskUser();
 
   const params = await searchParams;
   const roomParam = typeof params.room === "string" ? params.room : undefined;

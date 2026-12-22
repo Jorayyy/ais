@@ -51,7 +51,7 @@ export async function loginAction(_previous: LoginState, formData: FormData): Pr
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions);
 
-  redirect("/dashboard");
+  redirect(user.role === "HOUSEKEEPING" ? "/housekeeping" : "/dashboard");
 }
 
 export async function logoutAction(): Promise<void> {

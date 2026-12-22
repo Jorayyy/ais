@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PageHeader, StatusPill, btnBrassClass, btnGhostClass } from "@/components/ui";
-import { getSession } from "@/lib/auth/session";
+import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getBoardData } from "@/lib/frontdesk";
 import { ROOM_STATUS_LABELS } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
@@ -20,8 +19,7 @@ const STATUS_ACCENT: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await requireDeskUser();
 
   const data = await getBoardData();
   const { floors, stayByRoom, arrivalByRoom, taskByRoom, overdue, stats, now } = data;
