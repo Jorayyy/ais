@@ -36,7 +36,7 @@ import {
   RATE_PLAN_KIND_LABELS,
 } from "@/lib/labels";
 import { formatCentavos } from "@/lib/money";
-import { balanceDue, lateCheckoutQuote, planHourlyRate, summarizeFolio } from "@/lib/rates/engine";
+import { balanceDue, pendingLateCheckout, summarizeFolio } from "@/lib/rates/engine";
 import { formatPhtDateTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Stay folio" };
@@ -57,21 +57,21 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
   const now = new Date();
   const summary = summarizeFolio(stay.folioItems);
   const paid = stay.payments.filter((payment) => !payment.voidedAt).reduce((sum, payment) => sum + payment.amountCentavos, 0);
-  const balance = balanceDue(summary.totalCentavos, stay.payments);
-  const hourlyRate = planHourlyRate(
-    stay.ratePlan,
-    stay.rateBlock?.priceCentavos ?? 0,
-    stay.rateBlock?.hours ?? 24,
-  );
-  const late = isOpen
-    ? lateCheckoutQuote({
+  const pendingLate = isOpen
+    ? pendingLateCheckout({
         stayId: stay.id,
         expectedCheckOutAt: stay.expectedCheckOutAt,
         asOf: now,
-        graceMinutes: stay.ratePlan.graceMinutes,
-        hourlyRateCentavos: hourlyRate,
+        ratePlan: stay.ratePlan,
+        rateBlock: stay.rateBlock,
+        folioItems: stay.folioItems,
       })
     : null;
+  const late = pendingLate?.quote ?? null;
+  const pendingLateFee = pendingLate?.feeCentavos ?? 0;
+  const total = summary.totalCentavos + pendingLateFee;
+  const balance = balanceDue(total, stay.payments);
+  const hourlyRate = late?.hourlyRateCentavos ?? 0;
   const hasLateCharge = stay.folioItems.some((item) => item.kind === "LATE_CHECKOUT" && !item.voidedAt);
   const activeBlocks = stay.ratePlan.blocks.filter((block) => block.active);
   const productOptions: SearchSelectOption[] = products.map((product) => ({
@@ -123,7 +123,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
       <section aria-label="Folio totals" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-navy-900/10 bg-cream-50 px-4 py-3">
           <p className="text-xs font-semibold tracking-[0.06em] text-ink-600 uppercase">Charges</p>
-          <p className="mt-1 font-display text-2xl font-bold text-ink-900">{formatCentavos(summary.totalCentavos)}</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink-900">{formatCentavos(total)}</p>
         </div>
         <div className="rounded-2xl border border-navy-900/10 bg-cream-50 px-4 py-3">
           <p className="text-xs font-semibold tracking-[0.06em] text-ink-600 uppercase">Paid</p>
@@ -189,6 +189,19 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                   </div>
                 </li>
               ))}
+              {pendingLateFee > 0 && late ? (
+                <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink-900">Late check-out (due at check-out)</p>
+                    <p className="mt-0.5 text-xs text-ink-600">
+                      {late.billableHours} {late.billableHours === 1 ? "hour" : "hours"} past{" "}
+                      {formatPhtDateTime(stay.expectedCheckOutAt)} · {formatCentavos(late.hourlyRateCentavos)} per started
+                      hour
+                    </p>
+                  </div>
+                  <span className="text-sm font-bold whitespace-nowrap text-ink-900">{formatCentavos(pendingLateFee)}</span>
+                </li>
+              ) : null}
             </ul>
 
             {isOpen && products.length > 0 ? (

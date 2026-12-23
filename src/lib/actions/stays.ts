@@ -8,8 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { formatCentavos } from "@/lib/money";
 import {
   balanceDue,
-  lateCheckoutQuote,
-  planHourlyRate,
+  pendingLateCheckout,
   quoteStay,
   summarizeFolio,
 } from "@/lib/rates/engine";
@@ -241,12 +240,20 @@ export async function addPaymentAction(_previous: FormState, formData: FormData)
 
   const stay = await prisma.stay.findUnique({
     where: { id: parsed.data.stayId },
-    include: { folioItems: true, payments: true },
+    include: { folioItems: true, payments: true, ratePlan: true, rateBlock: true },
   });
   if (!stay) return { formError: "That stay no longer exists." };
   if (stay.status !== "CHECKED_IN") return { formError: "That stay is already checked out." };
 
-  const total = summarizeFolio(stay.folioItems).totalCentavos;
+  const { feeCentavos: pendingLateFee } = pendingLateCheckout({
+    stayId: stay.id,
+    expectedCheckOutAt: stay.expectedCheckOutAt,
+    asOf: new Date(),
+    ratePlan: stay.ratePlan,
+    rateBlock: stay.rateBlock,
+    folioItems: stay.folioItems,
+  });
+  const total = summarizeFolio(stay.folioItems).totalCentavos + pendingLateFee;
   const balance = balanceDue(total, stay.payments);
   if (balance <= 0) return { formError: "This folio is already fully paid." };
 
@@ -310,21 +317,14 @@ export async function checkoutAction(_previous: FormState, formData: FormData): 
   if (!stay) return { formError: "That stay no longer exists." };
   if (stay.status !== "CHECKED_IN") return { formError: "That stay is already checked out." };
 
-  const hourlyRate = planHourlyRate(
-    stay.ratePlan,
-    stay.rateBlock?.priceCentavos ?? 0,
-    stay.rateBlock?.hours ?? 24,
-  );
-  const late = lateCheckoutQuote({
+  const { quote: late, feeCentavos: pendingLateFee } = pendingLateCheckout({
     stayId: stay.id,
     expectedCheckOutAt: stay.expectedCheckOutAt,
     asOf: new Date(),
-    graceMinutes: stay.ratePlan.graceMinutes,
-    hourlyRateCentavos: hourlyRate,
+    ratePlan: stay.ratePlan,
+    rateBlock: stay.rateBlock,
+    folioItems: stay.folioItems,
   });
-
-  const hasLateCharge = stay.folioItems.some((item) => item.kind === "LATE_CHECKOUT" && !item.voidedAt);
-  const pendingLateFee = late.feeCentavos > 0 && !hasLateCharge ? late.feeCentavos : 0;
 
   const total =
     summarizeFolio(stay.folioItems).totalCentavos + pendingLateFee;

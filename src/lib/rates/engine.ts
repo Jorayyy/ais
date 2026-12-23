@@ -100,6 +100,34 @@ export function lateCheckoutQuote(input: LateCheckoutInput): LateCheckoutQuote {
   };
 }
 
+export interface PendingLateCheckoutInput {
+  stayId: string;
+  expectedCheckOutAt: Date;
+  asOf: Date;
+  ratePlan: Pick<EnginePlan, "graceMinutes" | "lateCheckoutHourlyCentavos">;
+  rateBlock: { priceCentavos: number; hours: number } | null;
+  folioItems: { kind: string; voidedAt?: Date | null }[];
+}
+
+export function pendingLateCheckout(input: PendingLateCheckoutInput): {
+  quote: LateCheckoutQuote;
+  feeCentavos: number;
+} {
+  const quote = lateCheckoutQuote({
+    stayId: input.stayId,
+    expectedCheckOutAt: input.expectedCheckOutAt,
+    asOf: input.asOf,
+    graceMinutes: input.ratePlan.graceMinutes,
+    hourlyRateCentavos: planHourlyRate(
+      input.ratePlan,
+      input.rateBlock?.priceCentavos ?? 0,
+      input.rateBlock?.hours ?? 24,
+    ),
+  });
+  const hasLateCharge = input.folioItems.some((item) => item.kind === "LATE_CHECKOUT" && !item.voidedAt);
+  return { quote, feeCentavos: hasLateCharge ? 0 : quote.feeCentavos };
+}
+
 export interface FolioLine {
   amountCentavos: number;
   voidedAt?: Date | null;
