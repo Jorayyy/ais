@@ -32,7 +32,7 @@ export function BookingForm({
   defaultCheckIn?: string;
 }) {
   const [roomId, setRoomId] = useState(
-    initialRoomId && rooms.some((room) => room.id === initialRoomId) ? initialRoomId : (rooms[0]?.id ?? ""),
+    initialRoomId && rooms.some((room) => room.id === initialRoomId) ? initialRoomId : "",
   );
   const [planId, setPlanId] = useState("");
   const [blockId, setBlockId] = useState("");
@@ -44,11 +44,11 @@ export function BookingForm({
   const action = mode === "walkin" ? walkInCheckInAction : createReservationAction;
   const [state, formAction, pending] = useActionState(action, {});
 
-  const room = rooms.find((item) => item.id === roomId) ?? rooms[0];
-  const roomPlans = plans.filter((plan) => plan.roomTypeId === room?.roomTypeId);
-  const plan = roomPlans.find((item) => item.id === planId) ?? roomPlans[0];
+  const room = rooms.find((item) => item.id === roomId);
+  const roomPlans = room ? plans.filter((plan) => plan.roomTypeId === room.roomTypeId) : [];
+  const plan = roomPlans.find((item) => item.id === planId);
   const blocks = plan?.blocks ?? [];
-  const block = blocks.find((item) => item.id === blockId) ?? blocks[0];
+  const block = blocks.find((item) => item.id === blockId);
 
   let checkInDate: Date | null = null;
   if (mode === "walkin") {
@@ -228,8 +228,8 @@ export function BookingForm({
                   setBlockId("");
                   setNights(1);
                 }}
-                disabled={roomPlans.length === 0}
-                placeholder="No plans for this room type"
+                disabled={!room || roomPlans.length === 0}
+                placeholder={room ? "No plans for this room type" : "Select a room first"}
                 searchPlaceholder="Search rate plans"
               />
             </Field>
@@ -242,8 +242,8 @@ export function BookingForm({
                 options={blockOptions}
                 value={block?.id ?? ""}
                 onChange={setBlockId}
-                disabled={blocks.length === 0}
-                placeholder="No rate blocks"
+                disabled={!plan || blocks.length === 0}
+                placeholder={plan ? "No rate blocks" : "Select a rate plan first"}
                 searchPlaceholder="Search rate blocks"
               />
             </Field>
