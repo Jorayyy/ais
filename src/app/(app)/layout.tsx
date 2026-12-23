@@ -19,12 +19,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         ]),
     { href: "/housekeeping", label: "Housekeeping" },
     ...(isHousekeeping ? [] : [{ href: "/shift", label: "Shift report" }]),
-    ...(session.role === "ADMIN"
-      ? [
-          { href: "/settings", label: "Settings" },
-          { href: "/audit", label: "Audit log" },
-        ]
-      : []),
+    ...(session.role === "ADMIN" ? [{ href: "/audit", label: "Audit log" }] : []),
     { href: "/account", label: "Account" },
   ];
 
