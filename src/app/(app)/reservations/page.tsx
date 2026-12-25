@@ -66,7 +66,7 @@ export default async function ReservationsPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold tracking-[0.08em] text-ink-600 uppercase">
+                      <p className="text-xs font-semibold tracking-[0.08em] text-ink-600 uppercase tabular-nums slashed-zero">
                         {reservation.code}
                         {dueToday ? " · Arriving today" : ""}
                         {arrived && !dueToday ? " · Arrival date passed" : ""}
@@ -170,7 +170,8 @@ export default async function ReservationsPage() {
                     {reservation.guest.fullName} · Room {reservation.room.number}
                   </p>
                   <p className="text-xs text-ink-600">
-                    {reservation.code} · {formatPhtDateTime(reservation.plannedCheckInAt)} · {reservation.ratePlan.name}
+                    <span className="tabular-nums slashed-zero">{reservation.code}</span> ·{" "}
+                    {formatPhtDateTime(reservation.plannedCheckInAt)} · {reservation.ratePlan.name}
                   </p>
                 </div>
                 <StatusPill status={reservation.status} label={RESERVATION_STATUS_LABELS[reservation.status]} />

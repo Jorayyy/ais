@@ -42,7 +42,7 @@ import { formatPhtDateTime } from "@/lib/time";
 export const metadata: Metadata = { title: "Stay folio" };
 
 const smallDanger =
-  "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/45 bg-danger-700/10 px-3 text-xs font-semibold text-danger-700 transition-colors hover:bg-danger-700/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/45 bg-danger-700/10 px-3 text-xs font-semibold whitespace-nowrap text-danger-700 transition-colors hover:bg-danger-700/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
 
 export default async function StayPage({ params }: { params: Promise<{ id: string }> }) {
   await requireDeskUser();
@@ -154,7 +154,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     <p className={`text-sm font-semibold text-ink-900 ${item.voidedAt ? "line-through" : ""}`}>
                       {item.description}
                       {item.voidedAt ? (
-                        <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
+                        <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.7rem] font-bold tracking-wide text-danger-700 uppercase">
                           Voided
                         </span>
                       ) : null}
@@ -267,7 +267,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                         {PAYMENT_METHOD_LABELS[payment.method]}
                         {payment.reference ? ` · ${payment.reference}` : ""}
                         {payment.voidedAt ? (
-                          <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-danger-700 uppercase">
+                          <span className="ml-2 rounded-full border border-danger-700/35 bg-danger-700/10 px-2 py-0.5 text-[0.7rem] font-bold tracking-wide text-danger-700 uppercase">
                             Voided
                           </span>
                         ) : null}

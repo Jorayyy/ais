@@ -37,7 +37,7 @@ const BADGE_CLASSES: Record<SearchSelectTone, string> = {
 function Badge({ badge }: { badge: NonNullable<SearchSelectOption["badge"]> }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[0.65rem] font-bold tracking-[0.04em] whitespace-nowrap uppercase ${BADGE_CLASSES[badge.tone ?? "neutral"]}`}
+      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-bold tracking-[0.04em] whitespace-nowrap uppercase ${BADGE_CLASSES[badge.tone ?? "neutral"]}`}
     >
       {badge.label}
     </span>

@@ -81,13 +81,16 @@ export default async function AdminAuditPage({
                     <td className="px-4 py-2.5">
                       <p className="font-semibold text-ink-900">{payment.stay.guest.fullName}</p>
                       <p className="text-xs text-ink-600">
-                        Room {payment.stay.room.number} · {payment.stay.code}
+                        Room {payment.stay.room.number} ·{" "}
+                        <span className="tabular-nums slashed-zero">{payment.stay.code}</span>
                       </p>
                     </td>
                     <td className="px-4 py-2.5">
                       {PAYMENT_METHOD_LABELS[payment.method]}
                       {payment.reference ? (
-                        <span className="block text-xs text-ink-600">Ref {payment.reference}</span>
+                        <span className="block text-xs text-ink-600">
+                          Ref <span className="tabular-nums slashed-zero">{payment.reference}</span>
+                        </span>
                       ) : null}
                     </td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">

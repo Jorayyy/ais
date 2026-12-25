@@ -8,7 +8,7 @@ export const selectClass = `${inputClass} select-field pr-9`;
 export const labelClass = "text-[0.8125rem] font-semibold text-ink-900";
 
 const btnBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
 
 export const btnBrassClass = `${btnBase} bg-brass-400 font-bold text-navy-950 hover:bg-brass-300 focus-visible:outline-brass-700`;
 

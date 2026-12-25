@@ -33,10 +33,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <PrintButton />
       </div>
 
-      <article className="rounded-2xl border border-navy-900/15 bg-cream-50 p-5 text-ink-900 shadow-sm sm:p-7 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <article className="rounded-2xl border border-navy-900/15 bg-cream-50 p-5 text-ink-900 shadow-[0_2px_10px_rgba(11,29,58,0.08)] sm:p-7 print:rounded-none print:border-0 print:p-0 print:shadow-none">
         <header className="border-b-2 border-brass-500 pb-3 text-center">
           <p className="font-display text-2xl font-black tracking-[-0.02em]">AIS HOTEL</p>
-          <p className="mt-1 text-[0.7rem] font-semibold tracking-[0.28em] text-ink-600 uppercase">
+          <p className="mt-1 text-xs font-semibold tracking-[0.28em] text-ink-600 uppercase">
             {stay.status === "CHECKED_OUT" ? "Guest receipt" : "Folio statement"}
           </p>
         </header>
@@ -44,7 +44,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <div>
             <dt className="text-xs text-ink-600">Receipt no.</dt>
-            <dd className="font-semibold">{stay.code}</dd>
+            <dd className="font-semibold tabular-nums slashed-zero">{stay.code}</dd>
           </div>
           <div>
             <dt className="text-xs text-ink-600">Room</dt>

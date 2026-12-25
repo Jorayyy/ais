@@ -32,10 +32,10 @@ export function LoginForm({ mode = "staff" }: { mode?: "staff" | "admin" }) {
 
   return (
     <section className="relative mt-11 w-full max-w-[400px]">
-      <div className="relative rounded-[26px] bg-cream-100 px-6 pt-10 pb-7 shadow-[0_36px_60px_-24px_rgba(0,0,0,0.65),0_6px_18px_-6px_rgba(0,0,0,0.35)] ring-1 ring-navy-950/10 [color-scheme:light] sm:px-8">
+      <div className="relative rounded-[26px] bg-cream-100 px-6 pt-10 pb-7 shadow-[0_36px_60px_-24px_rgba(7,20,38,0.7),0_6px_18px_-6px_rgba(7,20,38,0.45)] ring-1 ring-navy-950/10 [color-scheme:light] sm:px-8">
         <span
           aria-hidden="true"
-          className="absolute top-0 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-brass-400 bg-navy-950 shadow-[inset_0_2px_5px_rgba(0,0,0,0.7),0_1px_0_rgba(255,255,255,0.18)]"
+          className="absolute top-0 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-brass-400 bg-navy-950 shadow-[inset_0_2px_5px_rgba(7,20,38,0.85),0_1px_0_rgba(253,248,238,0.2)]"
         />
 
         <h2 className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em] text-ink-900">
@@ -130,7 +130,7 @@ export function LoginForm({ mode = "staff" }: { mode?: "staff" | "admin" }) {
             type="submit"
             disabled={isPending}
             aria-busy={isPending}
-            className="mt-1 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brass-400 text-[0.95rem] font-bold tracking-[0.01em] text-navy-950 transition-[background-color,transform] duration-150 hover:bg-brass-300 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-75"
+            className="mt-1 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brass-400 text-[0.95rem] font-bold tracking-[0.01em] whitespace-nowrap text-navy-950 transition-[background-color,transform] duration-150 hover:bg-brass-300 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-75"
           >
             {isPending ? "Signing in…" : isAdmin ? "Open admin console" : "Sign in"}
           </button>

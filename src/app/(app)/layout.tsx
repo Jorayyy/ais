@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-cream-100 text-ink-900 [color-scheme:light]">
+    <div className="flex min-h-svh flex-col bg-cream-100 text-ink-900 [color-scheme:light]">
       <header className="border-b-2 border-brass-400/80 bg-navy-950 text-cream-50 print:hidden">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             >
               AIS HOTEL
             </Link>
-            <p className="truncate text-[0.7rem] text-brass-300 sm:hidden">
+            <p className="truncate text-xs text-brass-300 sm:hidden">
               {session.name} · {ROLE_LABELS[session.role]}
             </p>
           </div>
@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="h-11 rounded-lg border border-cream-50/30 px-4 text-sm font-semibold text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
+                className="h-11 rounded-lg border border-cream-50/30 px-4 text-sm font-semibold whitespace-nowrap text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
               >
                 Sign out
               </button>

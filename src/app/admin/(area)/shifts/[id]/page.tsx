@@ -65,7 +65,7 @@ export default async function AdminShiftDetailPage({ params }: { params: Promise
       <section aria-label="Shift summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((tile) => (
           <div key={tile.label} className="rounded-2xl border border-navy-900/10 bg-cream-50 px-4 py-3.5">
-            <p className="text-[0.7rem] font-semibold tracking-[0.06em] text-ink-600 uppercase">{tile.label}</p>
+            <p className="text-xs font-semibold tracking-[0.06em] text-ink-600 uppercase">{tile.label}</p>
             <p className={`mt-1.5 font-display text-2xl leading-none font-bold ${tile.tone ?? "text-ink-900"}`}>
               {tile.value}
             </p>
@@ -106,13 +106,16 @@ export default async function AdminShiftDetailPage({ params }: { params: Promise
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-ink-900">{payment.stay.guest.fullName}</p>
                         <p className="text-xs text-ink-600">
-                          Room {payment.stay.room.number} · {payment.stay.code}
+                          Room {payment.stay.room.number} ·{" "}
+                          <span className="tabular-nums slashed-zero">{payment.stay.code}</span>
                         </p>
                       </td>
                       <td className="px-4 py-2.5">
                         {PAYMENT_METHOD_LABELS[payment.method]}
                         {payment.reference ? (
-                          <span className="block text-xs text-ink-600">Ref {payment.reference}</span>
+                          <span className="block text-xs text-ink-600">
+                            Ref <span className="tabular-nums slashed-zero">{payment.reference}</span>
+                          </span>
                         ) : null}
                       </td>
                       <td className="px-4 py-2.5 text-right font-semibold tabular-nums">

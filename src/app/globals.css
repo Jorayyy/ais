@@ -16,9 +16,9 @@
   --color-brass-500: #b9852a;
   --color-brass-700: #7d5713;
   --color-danger-700: #8c1d18;
-  --color-emerald-50: #eef7f2;
-  --color-emerald-100: #d9ecdf;
-  --color-emerald-600: #25704f;
+  --color-emerald-50: #eef7f3;
+  --color-emerald-100: #d9ece5;
+  --color-emerald-600: #276d52;
   --color-emerald-700: #1f5f48;
   --color-emerald-800: #174a38;
   --color-ocean-50: #eef5f9;
@@ -29,14 +29,14 @@
   --color-sky-100: #dbedf2;
   --color-sky-600: #2b7c93;
   --color-sky-700: #1f6275;
-  --color-amber-50: #fdf5e6;
-  --color-amber-100: #f8e4bd;
-  --color-amber-600: #a06412;
-  --color-amber-700: #7f4d0f;
-  --color-amber-800: #623a0a;
-  --color-terracotta-100: #f6dfd6;
-  --color-terracotta-600: #b25038;
-  --color-terracotta-700: #9c3f2c;
+  --color-amber-50: #fcf5e8;
+  --color-amber-100: #f8e3bf;
+  --color-amber-600: #a16812;
+  --color-amber-700: #80550f;
+  --color-amber-800: #61400a;
+  --color-terracotta-100: #f3dfd8;
+  --color-terracotta-600: #aa573c;
+  --color-terracotta-700: #9b482c;
   --color-plum-100: #eadfed;
   --color-plum-700: #5c3a68;
 }
@@ -81,6 +81,23 @@
   button:disabled,
   select:disabled {
     cursor: not-allowed;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-variant-numeric: slashed-zero;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

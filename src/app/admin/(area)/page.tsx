@@ -61,7 +61,7 @@ export default async function AdminOverviewPage() {
       <section aria-label="Today at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((tile) => (
           <div key={tile.label} className="rounded-2xl border border-navy-900/10 bg-cream-50 px-4 py-3.5">
-            <p className="text-[0.7rem] font-semibold tracking-[0.06em] text-ink-600 uppercase">{tile.label}</p>
+            <p className="text-xs font-semibold tracking-[0.06em] text-ink-600 uppercase">{tile.label}</p>
             <p className={`mt-1.5 font-display text-2xl leading-none font-bold ${tile.tone ?? "text-ink-900"}`}>
               {tile.value}
             </p>

@@ -41,11 +41,11 @@ export default async function AdminGuestDetailPage({ params }: { params: Promise
         <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div className="flex justify-between gap-3">
             <dt className="text-ink-600">Mobile</dt>
-            <dd className="font-semibold text-ink-900">{guest.mobile}</dd>
+            <dd className="font-semibold tabular-nums slashed-zero text-ink-900">{guest.mobile}</dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-ink-600">ID</dt>
-            <dd className="text-right font-semibold text-ink-900">
+            <dd className="text-right font-semibold tabular-nums slashed-zero text-ink-900">
               {guest.idType || guest.idNumber
                 ? `${guest.idType ? ID_TYPE_LABELS[guest.idType] : "ID"}${guest.idNumber ? ` · ${guest.idNumber}` : ""}`
                 : "—"}
@@ -53,7 +53,7 @@ export default async function AdminGuestDetailPage({ params }: { params: Promise
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-ink-600">Plate number</dt>
-            <dd className="font-semibold text-ink-900">{guest.plateNumber ?? "—"}</dd>
+            <dd className="font-semibold tabular-nums slashed-zero text-ink-900">{guest.plateNumber ?? "—"}</dd>
           </div>
         </dl>
         {guest.notes ? (

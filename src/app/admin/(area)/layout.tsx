@@ -15,8 +15,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const session = await requireAdminUser();
 
   return (
-    <div className="flex min-h-dvh bg-cream-100 text-ink-900 [color-scheme:light]">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r-2 border-brass-400/70 bg-navy-950 text-cream-50 lg:flex print:hidden">
+    <div className="flex min-h-svh bg-cream-100 text-ink-900 [color-scheme:light]">
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r-2 border-brass-400/70 bg-navy-950 text-cream-50 lg:flex print:hidden">
         <Link
           href="/admin"
           className="flex flex-col gap-0.5 border-b border-cream-50/10 px-6 py-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brass-300"
@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <span className="font-display text-2xl leading-none font-black tracking-[-0.02em]">
             AIS <span className="text-brass-300">ADMIN</span>
           </span>
-          <span className="text-[0.65rem] font-semibold tracking-[0.24em] text-cream-100/55 uppercase">
+          <span className="text-xs font-semibold tracking-[0.24em] text-cream-100/70 uppercase">
             Operations console
           </span>
         </Link>
@@ -39,14 +39,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <div className="flex flex-col gap-1.5">
             <Link
               href="/admin/account"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-cream-50/25 px-3 text-sm font-semibold text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-cream-50/25 px-3 text-sm font-semibold whitespace-nowrap text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
             >
               Account
             </Link>
             <form action={adminLogoutAction}>
               <button
                 type="submit"
-                className="h-10 w-full rounded-lg bg-brass-400 px-3 text-sm font-bold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
+                className="h-10 w-full rounded-lg bg-brass-400 px-3 text-sm font-bold whitespace-nowrap text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
               >
                 Sign out
               </button>
@@ -67,7 +67,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <form action={adminLogoutAction}>
               <button
                 type="submit"
-                className="h-11 rounded-lg border border-cream-50/30 px-4 text-sm font-semibold text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
+                className="h-11 rounded-lg border border-cream-50/30 px-4 text-sm font-semibold whitespace-nowrap text-cream-50 transition-colors duration-150 hover:bg-cream-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-300"
               >
                 Sign out
               </button>

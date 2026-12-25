@@ -81,11 +81,11 @@ export default async function AdminGuestsPage({
                     <td className="px-4 py-2.5">
                       <p className="font-semibold text-ink-900">{guest.fullName}</p>
                       {guest.plateNumber ? (
-                        <p className="text-xs text-ink-600">Plate {guest.plateNumber}</p>
+                        <p className="text-xs text-ink-600">Plate <span className="tabular-nums slashed-zero">{guest.plateNumber}</span></p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap text-ink-900">{guest.mobile}</td>
-                    <td className="px-4 py-2.5 text-xs text-ink-600">
+                    <td className="px-4 py-2.5 whitespace-nowrap tabular-nums slashed-zero text-ink-900">{guest.mobile}</td>
+                    <td className="px-4 py-2.5 text-xs text-ink-600 tabular-nums slashed-zero">
                       {guest.idType || guest.idNumber
                         ? `${guest.idType ? ID_TYPE_LABELS[guest.idType] : "ID"}${guest.idNumber ? ` · ${guest.idNumber}` : ""}`
                         : "—"}

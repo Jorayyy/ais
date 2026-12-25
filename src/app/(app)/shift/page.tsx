@@ -167,7 +167,7 @@ export default async function ShiftPage({
                         Room {stay.room.number} · {stay.guest.fullName}
                       </p>
                       <p className={overdue ? "text-xs font-semibold text-danger-700" : "text-xs text-ink-600"}>
-                        {overdue ? "Was due " : "Due out "}
+                        {overdue ? "Overdue · was due " : "Due out "}
                         {formatPhtDateTime(stay.expectedCheckOutAt)}
                       </p>
                     </div>
@@ -194,7 +194,8 @@ export default async function ShiftPage({
                       {reservation.guest.fullName} · Room {reservation.room.number}
                     </p>
                     <p className="text-xs text-ink-600">
-                      {formatPhtTime(reservation.plannedCheckInAt)} · {reservation.code}
+                      {formatPhtTime(reservation.plannedCheckInAt)} ·{" "}
+                      <span className="tabular-nums slashed-zero">{reservation.code}</span>
                     </p>
                   </div>
                 </li>

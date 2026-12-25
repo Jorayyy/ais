@@ -26,7 +26,7 @@ const STATUS_ACCENT: Record<string, string> = {
 };
 
 const tileActionBase =
-  "mt-auto inline-flex h-9 w-full items-center justify-center rounded-lg px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2";
+  "mt-auto inline-flex h-9 w-full items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2";
 const tilePrimary = `${tileActionBase} bg-navy-900 text-cream-50 hover:bg-navy-800 focus-visible:outline-brass-700`;
 const tileSuccessSoft = `${tileActionBase} border border-emerald-700/40 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 focus-visible:outline-emerald-700`;
 const tileGhost = `${tileActionBase} border border-navy-900/30 text-ink-900 hover:bg-navy-900/5 focus-visible:outline-brass-700`;
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
           },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-navy-900/10 bg-cream-50 px-4 py-3">
-            <p className="flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.06em] text-ink-600 uppercase">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-ink-600 uppercase">
               <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${item.tone}`} />
               {item.label}
             </p>
@@ -110,12 +110,12 @@ export default async function DashboardPage() {
                     Room {stay.room.number} · {stay.guest.fullName}
                     <span className="font-normal text-ink-600">
                       {" "}
-                      · due {formatPhtDateTime(stay.expectedCheckOutAt)} · {minutes} min over
+                      · due {formatPhtDateTime(stay.expectedCheckOutAt)} · {minutes} min overdue
                     </span>
                   </span>
                   <Link
                     href={`/stays/${stay.id}`}
-                    className="text-xs font-semibold text-danger-700 underline underline-offset-2"
+                    className="rounded-sm text-xs font-semibold text-danger-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700"
                   >
                     Open folio
                   </Link>

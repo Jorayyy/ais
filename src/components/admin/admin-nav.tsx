@@ -53,8 +53,8 @@ export function AdminNav({ variant }: { variant: "side" | "top" }) {
   if (variant === "top") {
     const items = GROUPS.flatMap((group) => group.items);
     return (
-      <nav aria-label="Admin" className="overflow-x-auto">
-        <ul className="flex gap-1">
+      <nav aria-label="Admin">
+        <ul className="flex flex-wrap gap-1">
           {items.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item.href);
@@ -63,13 +63,17 @@ export function AdminNav({ variant }: { variant: "side" | "top" }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brass-300 ${
+                  className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-cream-50 ${
                     active
-                      ? "bg-cream-50/15 text-cream-50"
-                      : "text-cream-100/85 hover:bg-cream-50/10 hover:text-cream-50"
+                      ? "bg-brass-400 text-navy-950"
+                      : "text-cream-100/90 hover:bg-cream-50/10 hover:text-cream-50"
                   }`}
                 >
-                  <Icon size={16} aria-hidden="true" className={active ? "text-brass-300" : "text-cream-100/55"} />
+                  <Icon
+                    size={16}
+                    aria-hidden="true"
+                    className={active ? "text-navy-950" : "text-cream-100/70"}
+                  />
                   {item.label}
                 </Link>
               </li>
@@ -84,7 +88,7 @@ export function AdminNav({ variant }: { variant: "side" | "top" }) {
     <nav aria-label="Admin" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
       {GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="px-3 pb-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-cream-100/45 uppercase">
+          <p className="px-3 pb-1.5 text-xs font-semibold tracking-[0.18em] text-cream-100/70 uppercase">
             {group.label}
           </p>
           <ul className="flex flex-col gap-0.5">
@@ -96,13 +100,17 @@ export function AdminNav({ variant }: { variant: "side" | "top" }) {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brass-300 ${
+                    className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-cream-50 ${
                       active
-                        ? "bg-brass-400/15 text-brass-200"
-                        : "text-cream-100/80 hover:bg-cream-50/10 hover:text-cream-50"
+                        ? "bg-brass-400 text-navy-950"
+                        : "text-cream-100/90 hover:bg-cream-50/10 hover:text-cream-50"
                     }`}
                   >
-                    <Icon size={17} aria-hidden="true" className={active ? "text-brass-300" : "text-cream-100/55"} />
+                    <Icon
+                      size={17}
+                      aria-hidden="true"
+                      className={active ? "text-navy-950" : "text-cream-100/70"}
+                    />
                     {item.label}
                   </Link>
                 </li>

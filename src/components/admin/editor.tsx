@@ -25,7 +25,7 @@ export function Toast({ toast }: { toast: ToastState | null }) {
     >
       <p
         role="status"
-        className="animate-[toast-pop_2.8s_ease_forwards] rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-lg shadow-emerald-700/25"
+        className="animate-[toast-pop_2.8s_ease-out_forwards] rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-lg shadow-emerald-700/25 motion-reduce:animate-none"
       >
         {toast.message}
       </p>
