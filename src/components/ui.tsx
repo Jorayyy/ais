@@ -26,7 +26,10 @@ export const btnGhostClass = `${btnBase} border border-navy-900/30 font-semibold
 
 export const btnDangerClass = `${btnBase} border border-danger-700/45 bg-danger-700/10 font-semibold text-danger-700 hover:bg-danger-700/15 focus-visible:outline-danger-700`;
 
-export const cardClass = "rounded-2xl border border-navy-900/10 bg-cream-50 text-ink-900";
+export const cardClass = "rounded-2xl border border-navy-900/10 bg-cream-50 p-4 text-ink-900 sm:p-5";
+
+export const linkClass =
+  "font-semibold text-brass-700 underline underline-offset-2 hover:text-brass-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700";
 
 export function Field({
   label,
@@ -78,6 +81,21 @@ export function SuccessBox({ children }: { children: ReactNode }) {
   );
 }
 
+export function FieldErrors({ errors }: { errors?: Record<string, string> }) {
+  const entries = errors ? Object.entries(errors) : [];
+  if (entries.length === 0) return null;
+  return (
+    <ul
+      role="alert"
+      className="w-full list-inside list-disc rounded-xl border border-danger-700/25 bg-danger-700/8 px-3.5 py-2.5 text-sm font-medium text-danger-700"
+    >
+      {entries.map(([field, message]) => (
+        <li key={field}>{message}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -106,22 +124,42 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  AVAILABLE: "border-emerald-700/35 bg-emerald-50 text-emerald-700",
-  OCCUPIED: "border-ocean-700/40 bg-ocean-100 text-ocean-700",
-  RESERVED: "border-amber-700/40 bg-amber-100 text-amber-700",
-  CLEANING: "border-sky-700/35 bg-sky-100 text-sky-700",
-  MAINTENANCE: "border-terracotta-700/40 bg-terracotta-100 text-terracotta-700",
+const BADGE_TONES = {
+  neutral: "border-navy-900/20 bg-cream-50 text-ink-600",
+  emerald: "border-emerald-700/35 bg-emerald-50 text-emerald-700",
+  ocean: "border-ocean-700/40 bg-ocean-100 text-ocean-700",
+  amber: "border-amber-700/40 bg-amber-100 text-amber-700",
+  danger: "border-danger-700/35 bg-danger-700/10 text-danger-700",
+  plum: "border-plum-700/35 bg-plum-100 text-plum-700",
+  sky: "border-sky-700/35 bg-sky-100 text-sky-700",
+  terracotta: "border-terracotta-700/40 bg-terracotta-100 text-terracotta-700",
+} as const;
+
+export type BadgeTone = keyof typeof BADGE_TONES;
+
+export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.7rem] font-bold tracking-[0.04em] uppercase ${BADGE_TONES[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+const STATUS_TONES: Record<string, BadgeTone> = {
+  AVAILABLE: "emerald",
+  OCCUPIED: "ocean",
+  RESERVED: "amber",
+  CLEANING: "sky",
+  MAINTENANCE: "terracotta",
+  FULFILLED: "emerald",
+  CANCELLED: "danger",
+  NO_SHOW: "plum",
 };
 
 export function StatusPill({ status, label }: { status: string; label: string }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.7rem] font-bold tracking-[0.04em] uppercase ${STATUS_STYLES[status] ?? STATUS_STYLES.AVAILABLE}`}
-    >
-      {label}
-    </span>
-  );
+  return <Badge tone={STATUS_TONES[status] ?? "emerald"}>{label}</Badge>;
 }
 
 export function DataRow({ label, value }: { label: string; value: ReactNode }) {

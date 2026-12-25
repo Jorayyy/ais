@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useRef } from "react";
 import { changePasswordAction } from "@/lib/actions/account";
 import type { FormState } from "@/lib/actions/common";
-import { ErrorBox, Field, SuccessBox, btnPrimaryClass, inputClass } from "./ui";
+import { ErrorBox, Field, FieldErrors, SuccessBox, btnPrimaryClass, inputClass } from "./ui";
 
 export function PasswordForm() {
   const [state, formAction, pending] = useActionState(changePasswordAction, {} as FormState);
   const formRef = useRef<HTMLFormElement>(null);
-  const fieldErrors = state.fieldErrors ? Object.entries(state.fieldErrors) : [];
 
   useEffect(() => {
     if (state.savedAt) formRef.current?.reset();
@@ -52,20 +51,11 @@ export function PasswordForm() {
         </Field>
       </div>
       {state.formError ? <ErrorBox>{state.formError}</ErrorBox> : null}
-      {fieldErrors.length > 0 ? (
-        <ul
-          role="alert"
-          className="list-inside list-disc rounded-xl border border-danger-700/25 bg-danger-700/8 px-3.5 py-2.5 text-sm font-medium text-danger-700"
-        >
-          {fieldErrors.map(([field, message]) => (
-            <li key={field}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldErrors errors={state.fieldErrors} />
       {state.savedAt ? <SuccessBox>Password updated.</SuccessBox> : null}
       <div>
         <button type="submit" disabled={pending} aria-busy={pending} className={btnPrimaryClass}>
-          {pending ? "Saving..." : "Change password"}
+          {pending ? "Saving…" : "Change password"}
         </button>
       </div>
     </form>

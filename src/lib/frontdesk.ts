@@ -355,29 +355,4 @@ export async function getHotelDetails() {
   );
 }
 
-export async function getSettingsData() {
-  const [roomTypes, rooms, plans, products, staff, hotel] = await Promise.all([
-    prisma.roomType.findMany({
-      include: { _count: { select: { rooms: true, ratePlans: true } } },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    }),
-    prisma.room.findMany({
-      include: { roomType: { select: { name: true } } },
-      orderBy: [{ floor: "asc" }, { number: "asc" }],
-    }),
-    prisma.ratePlan.findMany({
-      include: {
-        roomType: { select: { name: true } },
-        blocks: { orderBy: [{ sortOrder: "asc" }, { hours: "asc" }] },
-      },
-      orderBy: [{ roomType: { name: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
-    }),
-    prisma.product.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] }),
-    prisma.user.findMany({
-      select: { id: true, name: true, email: true, role: true, active: true, createdAt: true },
-      orderBy: { createdAt: "asc" },
-    }),
-    getHotelDetails(),
-  ]);
-  return { roomTypes, rooms, plans, products, staff, hotel };
-}
+

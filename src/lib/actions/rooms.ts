@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { phtDateKey, phtDayRange } from "@/lib/time";
-import { actionUser, adminOnly, dbError, deskOnly, formStateFromZod, optionalText, text, type FormState } from "./common";
+import { actionUser, dbError, deskOnly, formStateFromZod, optionalText, text, type FormState } from "./common";
 
 const prioritySchema = z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]);
 
@@ -21,13 +21,13 @@ export async function createTaskAction(_previous: FormState, formData: FormData)
   const access = await actionUser();
   if ("state" in access) return access.state;
 
-  const isAdmin = access.user.role === "ADMIN";
+  const canAssign = access.user.role === "FRONT_DESK";
   const parsed = createTaskSchema.safeParse({
     roomId: text(formData, "roomId"),
     type: text(formData, "type"),
     priority: text(formData, "priority"),
     description: optionalText(formData, "description") ?? undefined,
-    assignedToId: isAdmin ? text(formData, "assignedToId") || undefined : undefined,
+    assignedToId: canAssign ? text(formData, "assignedToId") || undefined : undefined,
   });
   if (!parsed.success) return formStateFromZod(parsed.error);
 
@@ -88,7 +88,7 @@ export async function createTaskAction(_previous: FormState, formData: FormData)
 export async function assignTaskAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
-  const denied = adminOnly(access.user);
+  const denied = deskOnly(access.user);
   if (denied) return denied;
 
   const taskId = text(formData, "taskId");
@@ -134,12 +134,12 @@ export async function editTaskAction(_previous: FormState, formData: FormData): 
   const denied = deskOnly(access.user);
   if (denied) return denied;
 
-  const isAdmin = access.user.role === "ADMIN";
+  const canAssign = access.user.role === "FRONT_DESK";
   const parsed = editTaskSchema.safeParse({
     taskId: text(formData, "taskId"),
     priority: text(formData, "priority"),
     description: text(formData, "description"),
-    assignedToId: isAdmin ? text(formData, "assignedToId") || undefined : undefined,
+    assignedToId: canAssign ? text(formData, "assignedToId") || undefined : undefined,
   });
   if (!parsed.success) return formStateFromZod(parsed.error);
 
@@ -150,7 +150,7 @@ export async function editTaskAction(_previous: FormState, formData: FormData): 
   }
 
   let assignedToId: string | null | undefined;
-  if (isAdmin) {
+  if (canAssign) {
     assignedToId = parsed.data.assignedToId ?? null;
     if (assignedToId) {
       const assignee = await prisma.user.findUnique({
@@ -166,7 +166,7 @@ export async function editTaskAction(_previous: FormState, formData: FormData): 
     data: {
       priority: parsed.data.priority,
       description: parsed.data.description,
-      ...(isAdmin ? { assignedToId } : {}),
+      ...(canAssign ? { assignedToId } : {}),
     },
   });
   await logAudit({

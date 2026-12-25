@@ -3,7 +3,16 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveRatePlanAction } from "@/lib/actions/settings";
 import type { FormState } from "@/lib/actions/common";
-import { ErrorBox, Field, btnGhostClass, btnInfoClass, btnPrimaryClass, inputClass, selectClass } from "./ui";
+import {
+  ErrorBox,
+  Field,
+  FieldErrors,
+  btnGhostClass,
+  btnInfoClass,
+  btnPrimaryClass,
+  inputClass,
+  selectClass,
+} from "./ui";
 
 export interface RatePlanFormValues {
   id?: string;
@@ -57,7 +66,6 @@ export function RatePlanForm({
   });
   const [state, formAction, pending] = useActionState(saveRatePlanAction, {} as FormState);
   const handled = useRef<FormState | null>(null);
-  const errors = state.fieldErrors ? Object.values(state.fieldErrors) : [];
 
   useEffect(() => {
     if (state.savedAt && handled.current !== state) {
@@ -71,16 +79,7 @@ export function RatePlanForm({
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       {state.formError ? <ErrorBox>{state.formError}</ErrorBox> : null}
-      {errors.length > 0 ? (
-        <ul
-          role="alert"
-          className="list-inside list-disc rounded-xl border border-danger-700/25 bg-danger-700/8 px-3.5 py-2.5 text-sm font-medium text-danger-700"
-        >
-          {errors.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldErrors errors={state.fieldErrors} />
 
       <div className="flex flex-col gap-3">
         <p className="text-sm font-semibold text-ink-900">Plan details</p>

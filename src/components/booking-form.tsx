@@ -123,7 +123,7 @@ export function BookingForm({
       <ErrorBox>
         {mode === "walkin"
           ? "No rooms are available right now. Finish a cleaning or check-out first."
-          : "No bookable rooms yet. Ask the administrator to add rooms in Settings."}
+          : "No bookable rooms yet. Ask the administrator to add rooms in the admin console."}
       </ErrorBox>
     );
   }

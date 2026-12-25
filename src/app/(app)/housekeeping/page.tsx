@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { InlineForm } from "@/components/inline-form";
 import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
 import {
@@ -28,7 +27,7 @@ import {
   reopenTaskAction,
   startTaskAction,
 } from "@/lib/actions/rooms";
-import { getSession } from "@/lib/auth/session";
+import { requirePageUser } from "@/lib/auth/page-guard";
 import { getHousekeepingData } from "@/lib/frontdesk";
 import {
   ROOM_STATUS_LABELS,
@@ -70,10 +69,8 @@ function assigneeOptions(
 }
 
 export default async function HousekeepingPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  const isAdmin = session.role === "ADMIN";
-  const canManage = session.role !== "HOUSEKEEPING";
+  const session = await requirePageUser();
+  const canManage = session.role === "FRONT_DESK";
   const { rooms, tasks, doneTasks, staff } = await getHousekeepingData();
   const roomOptions: SearchSelectOption[] = rooms.map((room) => ({
     value: room.id,
@@ -114,7 +111,7 @@ export default async function HousekeepingPage() {
           status, so the task works as a note.
         </p>
         {rooms.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-600">No active rooms yet. Add rooms in Settings.</p>
+          <p className="mt-3 text-sm text-ink-600">No active rooms yet. Add rooms in the admin console.</p>
         ) : (
           <InlineForm
             action={createTaskAction}
@@ -147,7 +144,7 @@ export default async function HousekeepingPage() {
                 ))}
               </select>
             </Field>
-            {isAdmin ? (
+            {canManage ? (
               <Field label="Assign to" htmlFor="taskAssignee" className="lg:col-span-3">
                 <SearchSelect
                   id="taskAssignee"
@@ -217,7 +214,7 @@ export default async function HousekeepingPage() {
                   </InlineForm>
                 </div>
 
-                {isAdmin ? (
+                {canManage ? (
                   <InlineForm
                     action={assignTaskAction}
                     submitLabel="Assign"
@@ -269,7 +266,7 @@ export default async function HousekeepingPage() {
                         ))}
                       </select>
                     </div>
-                    {isAdmin ? (
+                    {canManage ? (
                       <div className="flex w-full flex-col gap-1 sm:w-56">
                         <label htmlFor={`edit-assignee-${task.id}`} className={labelClass}>
                           Assign to

@@ -16,7 +16,6 @@ import { addHours, formatPhtDateTime } from "@/lib/time";
 import { createStayWithCharges, toEnginePlan } from "./stay-helpers";
 import {
   actionUser,
-  adminOnly,
   dbError,
   deskOnly,
   formStateFromZod,
@@ -438,8 +437,6 @@ export async function extendStayAction(_previous: FormState, formData: FormData)
     amountCentavos = block.priceCentavos;
     description = `Extension · ${block.label}`;
   } else {
-    const denied = adminOnly(access.user);
-    if (denied) return denied;
     hours = parsed.data.customHours!;
     amountCentavos = parsed.data.customAmount!;
     description = `Extension · ${hours} ${hours === 1 ? "hour" : "hours"} · ${parsed.data.reason}`;
@@ -480,7 +477,7 @@ export async function extendStayAction(_previous: FormState, formData: FormData)
 export async function setLateCheckoutAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
-  const denied = adminOnly(access.user);
+  const denied = deskOnly(access.user);
   if (denied) return denied;
 
   const parsed = z
@@ -535,7 +532,7 @@ export async function setLateCheckoutAction(_previous: FormState, formData: Form
 export async function addDiscountAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
-  const denied = adminOnly(access.user);
+  const denied = deskOnly(access.user);
   if (denied) return denied;
 
   const parsed = z
@@ -581,7 +578,7 @@ export async function addDiscountAction(_previous: FormState, formData: FormData
 export async function voidFolioItemAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
-  const denied = adminOnly(access.user);
+  const denied = deskOnly(access.user);
   if (denied) return denied;
 
   const itemId = text(formData, "itemId");
@@ -607,7 +604,7 @@ export async function voidFolioItemAction(_previous: FormState, formData: FormDa
 export async function voidPaymentAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const access = await actionUser();
   if ("state" in access) return access.state;
-  const denied = adminOnly(access.user);
+  const denied = deskOnly(access.user);
   if (denied) return denied;
 
   const paymentId = text(formData, "paymentId");

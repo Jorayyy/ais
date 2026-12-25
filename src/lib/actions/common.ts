@@ -102,6 +102,10 @@ export function adminOnly(user: SessionUser): FormState | null {
 }
 
 export function deskOnly(user: SessionUser): FormState | null {
-  return user.role === "HOUSEKEEPING" ? { formError: "Housekeeping accounts can only manage housekeeping tasks." } : null;
+  if (user.role === "FRONT_DESK") return null;
+  if (user.role === "HOUSEKEEPING") {
+    return { formError: "Housekeeping accounts can only manage housekeeping tasks." };
+  }
+  return { formError: "Administrator accounts use the admin area." };
 }
 

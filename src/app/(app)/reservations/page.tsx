@@ -4,6 +4,7 @@ import { InlineForm } from "@/components/inline-form";
 import {
   EmptyState,
   PageHeader,
+  StatusPill,
   btnBrassClass,
   btnDangerClass,
   btnGhostClass,
@@ -172,9 +173,7 @@ export default async function ReservationsPage() {
                     {reservation.code} · {formatPhtDateTime(reservation.plannedCheckInAt)} · {reservation.ratePlan.name}
                   </p>
                 </div>
-                <span className="text-xs font-bold tracking-[0.06em] text-ink-600 uppercase">
-                  {RESERVATION_STATUS_LABELS[reservation.status]}
-                </span>
+                <StatusPill status={reservation.status} label={RESERVATION_STATUS_LABELS[reservation.status]} />
               </li>
             ))}
           </ul>

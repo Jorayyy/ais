@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  EmptyState,
   PageHeader,
   StatusPill,
   btnGhostClass,
   btnSuccessClass,
+  linkClass,
 } from "@/components/ui";
 import { requireDeskUser } from "@/lib/auth/page-guard";
 import { getBoardData } from "@/lib/frontdesk";
@@ -30,7 +32,7 @@ const tileSuccessSoft = `${tileActionBase} border border-emerald-700/40 bg-emera
 const tileGhost = `${tileActionBase} border border-navy-900/30 text-ink-900 hover:bg-navy-900/5 focus-visible:outline-brass-700`;
 
 export default async function DashboardPage() {
-  const session = await requireDeskUser();
+  await requireDeskUser();
 
   const data = await getBoardData();
   const { floors, stayByRoom, arrivalByRoom, taskByRoom, overdue, stats, now } = data;
@@ -39,22 +41,12 @@ export default async function DashboardPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="Room board" description="Live room status, today's arrivals, and open balances." />
-        <div className="rounded-2xl border border-dashed border-navy-900/20 bg-cream-50/60 px-4 py-10 text-center">
+        <EmptyState>
           <p className="font-display text-xl font-bold text-ink-900">No rooms yet</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-600">
-            {session.role === "ADMIN" ? (
-              <>
-                Add room types, rooms, and rate plans in{" "}
-                <Link href="/settings" className="font-semibold text-brass-700 underline underline-offset-2">
-                  Settings
-                </Link>{" "}
-                to open the desk.
-              </>
-            ) : (
-              "Ask the administrator to add room types, rooms, and rate plans in Settings."
-            )}
+            Ask the administrator to add room types, rooms, and rate plans in the admin console to open the desk.
           </p>
-        </div>
+        </EmptyState>
       </div>
     );
   }
@@ -101,7 +93,7 @@ export default async function DashboardPage() {
       {overdue.length > 0 ? (
         <section className="overflow-hidden rounded-2xl border border-danger-700/25 bg-danger-700/8">
           <div className="flex items-center justify-between gap-3 border-b border-danger-700/15 px-4 py-3 sm:px-5">
-            <h2 className="font-display text-lg font-bold text-danger-700">Past check-out time</h2>
+            <h2 className="font-display text-xl font-bold text-danger-700">Past check-out time</h2>
             <span className="rounded-full bg-danger-700 px-2 py-0.5 text-xs font-bold text-cream-50">
               {overdue.length}
             </span>
@@ -157,7 +149,7 @@ export default async function DashboardPage() {
                 return (
                   <article
                     key={room.id}
-                    className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-navy-900/10 bg-cream-50 p-4 pt-5 transition-colors duration-150 hover:border-navy-900/20"
+                    className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-navy-900/10 bg-cream-50 p-4 pt-5 transition-colors duration-150 hover:border-navy-900/20 sm:p-5 sm:pt-6"
                   >
                     <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
 
@@ -230,10 +222,7 @@ export default async function DashboardPage() {
                             {task.description}
                           </p>
                         ))}
-                        <Link
-                          href="/housekeeping"
-                          className="mt-1 inline-block font-semibold text-brass-700 underline underline-offset-2"
-                        >
+                        <Link href="/housekeeping" className={`${linkClass} mt-1 inline-block`}>
                           Open housekeeping
                         </Link>
                       </div>

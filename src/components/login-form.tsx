@@ -2,13 +2,14 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { loginAction } from "@/lib/auth/actions";
+import { adminLoginAction, loginAction } from "@/lib/auth/actions";
 import type { LoginState } from "@/lib/auth/login-schema";
 
 const initialState: LoginState = {};
 
-export function LoginForm() {
-  const [state, formAction, isPending] = useActionState(loginAction, initialState);
+export function LoginForm({ mode = "staff" }: { mode?: "staff" | "admin" }) {
+  const isAdmin = mode === "admin";
+  const [state, formAction, isPending] = useActionState(isAdmin ? adminLoginAction : loginAction, initialState);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,10 +39,12 @@ export function LoginForm() {
         />
 
         <h2 className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em] text-ink-900">
-          Welcome back
+          {isAdmin ? "Admin sign-in" : "Welcome back"}
         </h2>
         <p className="mt-1.5 text-[0.9rem] leading-relaxed text-ink-600">
-          Sign in with your staff account to open the desk.
+          {isAdmin
+            ? "Sign in with an administrator account to open the console."
+            : "Sign in with your staff account to open the desk."}
         </p>
 
         <form action={formAction} noValidate className="mt-6 flex flex-col gap-5">
@@ -129,7 +132,7 @@ export function LoginForm() {
             aria-busy={isPending}
             className="mt-1 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brass-400 text-[0.95rem] font-bold tracking-[0.01em] text-navy-950 transition-[background-color,transform] duration-150 hover:bg-brass-300 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-700 disabled:opacity-75"
           >
-            {isPending ? "Signing in…" : "Sign in"}
+            {isPending ? "Signing in…" : isAdmin ? "Open admin console" : "Sign in"}
           </button>
         </form>
       </div>

@@ -45,8 +45,7 @@ const smallDanger =
   "inline-flex h-9 items-center justify-center rounded-lg border border-danger-700/45 bg-danger-700/10 px-3 text-xs font-semibold text-danger-700 transition-colors hover:bg-danger-700/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-700 disabled:opacity-60";
 
 export default async function StayPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireDeskUser();
-  const isAdmin = session.role === "ADMIN";
+  await requireDeskUser();
 
   const { id } = await params;
   const stay = await getStayDetail(id);
@@ -166,7 +165,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     </p>
                     {item.voidedAt ? (
                       <p className="text-xs text-danger-700">
-                        Voided by {item.voidedBy?.name ?? "admin"} · {formatPhtDateTime(item.voidedAt)}
+                        Voided by {item.voidedBy?.name ?? "staff"} · {formatPhtDateTime(item.voidedAt)}
                       </p>
                     ) : null}
                   </div>
@@ -176,7 +175,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     >
                       {formatCentavos(item.amountCentavos)}
                     </span>
-                    {isOpen && isAdmin && !item.voidedAt ? (
+                    {isOpen && !item.voidedAt ? (
                       <InlineForm
                         action={voidFolioItemAction}
                         submitLabel="Void"
@@ -247,7 +246,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
             ) : null}
             {isOpen && products.length === 0 ? (
               <p className="mt-4 border-t border-navy-900/10 pt-4 text-sm text-ink-600">
-                No products set up yet. An administrator can add water, snacks, and toiletries in Settings.
+                No products set up yet. An administrator can add water, snacks, and toiletries in the admin console.
               </p>
             ) : null}
           </section>
@@ -279,14 +278,14 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                       </p>
                       {payment.voidedAt ? (
                         <p className="text-xs text-danger-700">
-                          Voided by {payment.voidedBy?.name ?? "admin"}
+                          Voided by {payment.voidedBy?.name ?? "staff"}
                           {payment.voidReason ? `: ${payment.voidReason}` : ""}
                         </p>
                       ) : null}
                     </div>
                     <div className="flex items-center gap-3 sm:flex-col sm:items-end">
                       <span className="text-sm font-bold text-ink-900">{formatCentavos(payment.amountCentavos)}</span>
-                      {isAdmin && !payment.voidedAt ? (
+                      {!payment.voidedAt ? (
                         <InlineForm
                           action={voidPaymentAction}
                           submitLabel="Void"
@@ -411,9 +410,8 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                 <p className="mt-3 text-sm text-ink-600">No active blocks on this rate plan.</p>
               )}
 
-              {isAdmin ? (
-                <div className="mt-4 border-t border-brass-700/20 pt-4">
-                  <h3 className="text-sm font-semibold text-ink-900">Admin: custom extension</h3>
+              <div className="mt-4 border-t border-brass-700/20 pt-4">
+                  <h3 className="text-sm font-semibold text-ink-900">Custom extension</h3>
                   <InlineForm
                     action={extendStayAction}
                     submitLabel="Add custom extension"
@@ -454,8 +452,7 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                       <input id="customReason" name="reason" required className={inputClass} />
                     </div>
                   </InlineForm>
-                </div>
-              ) : null}
+              </div>
             </section>
           ) : null}
 
@@ -475,9 +472,8 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                 At check-out, any late time past the grace period is charged automatically at {formatCentavos(hourlyRate)} per
                 started hour{hasLateCharge ? ". A late check-out charge is already on the folio." : "."}
               </p>
-              {isAdmin ? (
-                <div className="mt-4 border-t border-brass-700/20 pt-4">
-                  <h3 className="text-sm font-semibold text-ink-900">Admin: override late check-out charge</h3>
+              <div className="mt-4 border-t border-brass-700/20 pt-4">
+                  <h3 className="text-sm font-semibold text-ink-900">Override late check-out charge</h3>
                   <InlineForm
                     action={setLateCheckoutAction}
                     submitLabel="Set late check-out charge"
@@ -505,14 +501,13 @@ export default async function StayPage({ params }: { params: Promise<{ id: strin
                     </div>
                   </InlineForm>
                   <p className="mt-1 text-xs text-ink-600">Replaces any existing late check-out charge on this folio.</p>
-                </div>
-              ) : null}
+              </div>
             </section>
           ) : null}
 
-          {isOpen && isAdmin ? (
+          {isOpen ? (
             <section className="rounded-2xl border border-brass-700/25 bg-brass-200/25 p-4 sm:p-5">
-              <h2 className="font-display text-xl font-bold text-ink-900">Admin: discount</h2>
+              <h2 className="font-display text-xl font-bold text-ink-900">Discount</h2>
               <InlineForm
                 action={addDiscountAction}
                 submitLabel="Add discount"
