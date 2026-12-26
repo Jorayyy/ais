@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/core.test.ts src/lib/rates/engine.test.ts",
+    "test": "tsx --test src/lib/core.test.ts src/lib/rates/engine.test.ts src/lib/site-content.test.ts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

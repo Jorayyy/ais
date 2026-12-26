@@ -144,6 +144,23 @@ model HotelSettings {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
 
+model SiteContent {
+  id            String    @id @default("default")
+  draftJson     Json
+  publishedJson Json?
+  publishedAt   DateTime? @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  byteSize  Int
+  data      Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?

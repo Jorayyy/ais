@@ -19,7 +19,7 @@ export function FaqCards({ items }: { items: FaqItem[] }) {
         const panelId = `${baseId}-panel-${index}`;
         return (
           <div
-            key={item.topic}
+            key={index}
             className="pr-faq-item"
             data-reveal
             data-reveal-delay={String(index * 60)}

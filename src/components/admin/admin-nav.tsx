@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ClipboardList,
   Clock,
+  Globe,
   Hotel,
   LayoutDashboard,
   Package,
@@ -29,6 +30,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/products", label: "Products", icon: Package },
       { href: "/admin/staff", label: "Staff", icon: Users },
       { href: "/admin/hotel", label: "Hotel details", icon: Hotel },
+      { href: "/admin/website", label: "Website", icon: Globe },
     ],
   },
   {
