@@ -127,37 +127,63 @@
   }
 }
 
+.pr-sheets {
+  --sheet-title-h: 56px;
+  --sheet-dwell: 18svh;
+  background: var(--color-navy-900);
+}
+
+.pr-sheets::after {
+  content: "";
+  display: block;
+  height: var(--sheet-dwell);
+}
+
 .pr-sheet {
+  --sheet-top: 0px;
   position: sticky;
+  top: var(--sheet-top);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--sheet-title-h) auto minmax(0, 1fr);
   grid-template-areas:
     "title"
-    "photo"
-    "text";
+    "text"
+    "photo";
+  height: calc(100lvh - var(--sheet-top));
+  padding-bottom: calc(100lvh - 100svh);
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+}
+
+.pr-sheet:not(:first-child) {
+  margin-top: var(--sheet-dwell);
 }
 
 .pr-sheet:nth-child(1) {
-  top: 0;
+  --sheet-top: 0px;
 }
 
 .pr-sheet:nth-child(2) {
-  top: 52px;
+  --sheet-top: var(--sheet-title-h);
 }
 
 .pr-sheet:nth-child(3) {
-  top: 104px;
+  --sheet-top: calc(var(--sheet-title-h) * 2);
 }
 
 .pr-sheet-title {
   grid-area: title;
-  padding: 10px 20px 0;
+  display: flex;
+  align-items: center;
+  height: var(--sheet-title-h);
+  padding: 0 20px;
 }
 
 .pr-sheet-title h3 {
   font-family: var(--font-display);
   font-size: 1.5rem;
-  line-height: 1.05;
+  line-height: 1;
   letter-spacing: -0.02em;
   font-weight: 500;
 }
@@ -165,41 +191,30 @@
 .pr-sheet-photo {
   grid-area: photo;
   position: relative;
-  aspect-ratio: 4 / 3;
+  min-height: 0;
   overflow: hidden;
 }
 
 .pr-sheet-text {
   grid-area: text;
-  padding: 14px 20px 30px;
+  padding: 12px 20px 18px;
 }
 
 @media (min-width: 768px) {
+  .pr-sheets {
+    --sheet-title-h: 72px;
+  }
+
   .pr-sheet {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: 72px minmax(0, 1fr);
+    grid-template-rows: var(--sheet-title-h) minmax(0, 1fr);
     grid-template-areas:
       "title title title title title title . . . . . ."
       "text text text text text text photo photo photo photo photo photo";
-    height: 86svh;
-  }
-
-  .pr-sheet:nth-child(1) {
-    height: 92svh;
-  }
-
-  .pr-sheet:nth-child(2) {
-    top: 72px;
-    height: 86svh;
-  }
-
-  .pr-sheet:nth-child(3) {
-    top: 144px;
-    height: 80svh;
   }
 
   .pr-sheet-title {
-    padding: 14px 0 0 5vw;
+    padding: 0 0 0 5vw;
     white-space: nowrap;
   }
 
@@ -209,13 +224,27 @@
   }
 
   .pr-sheet-photo {
-    aspect-ratio: auto;
     height: 100%;
   }
 
   .pr-sheet-text {
-    align-self: end;
-    padding: 0 2.5rem 44px 5vw;
+    align-self: start;
+    padding: clamp(24px, 6svh, 56px) 2.5rem 24px 5vw;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 560px) {
+  .pr-sheets {
+    --sheet-title-h: 56px;
+  }
+
+  .pr-sheet-title h3 {
+    font-size: 1.75rem;
+  }
+
+  .pr-sheet-text {
+    padding-top: 16px;
+    padding-bottom: 16px;
   }
 }
 

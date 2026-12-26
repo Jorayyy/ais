@@ -264,12 +264,9 @@ export async function LandingPage({ content }: { content: SiteContent }) {
             </h2>
           </div>
 
-          <div>
+          <div className="pr-sheets">
             {content.sheets.items.map((sheet, index) => (
-              <article
-                key={index}
-                className={`pr-sheet min-h-[70svh] rounded-t-[28px] ${sheetColors[index]}`}
-              >
+              <article key={index} className={`pr-sheet ${sheetColors[index]}`}>
                 <div className="pr-sheet-title">
                   <h3 data-reveal>{t(sheet.title)}</h3>
                 </div>
