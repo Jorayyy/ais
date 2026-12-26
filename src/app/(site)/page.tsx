@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { FaqCards, type FaqItem } from "@/components/site/faq-cards";
 import { Reveal } from "@/components/site/reveal";
-import { StayScene, type SceneItem } from "@/components/site/stay-scene";
 import { prisma } from "@/lib/prisma";
 
 export const revalidate = 300;
@@ -40,20 +40,13 @@ const distances = [
   { figure: "10 min", text: "to Tacloban City Hall." },
 ];
 
-const sceneItems: SceneItem[] = [
-  { statement: "The stay, in short", image: "/photos/lounge.jpg", alt: "Lounge sofas and framed art at AIS Hotel" },
-  { statement: "Overnight or hourly", image: "/photos/room-premium.jpg", alt: "A double room with a telephone and cable TV" },
-  { statement: "Air-conditioned rooms", image: "/photos/room-garage.jpg", alt: "An air-conditioned room with a double bed" },
-  { statement: "Four minutes to the airport", image: "/photos/exterior.jpg", alt: "The hotel entrance and driveway" },
-  { statement: "Beside MacArthur Shrine", image: "/photos/lobby.jpg", alt: "The hotel lobby with sofas and windows" },
-  { statement: "Free Wi-Fi and parking", image: "/photos/room-superdeluxe.jpg", alt: "A guest room with a king-size bed" },
-];
-
-const panels = [
-  { src: "/photos/lounge.jpg", alt: "Lounge seating at AIS Hotel", span: "col-span-8 row-span-1", grow: "grow-[5]" },
-  { src: "/photos/room-premium.jpg", alt: "A double bed with a folded towel", span: "col-span-4", grow: "grow-[2]" },
-  { src: "/photos/lobby.jpg", alt: "The hotel lobby lounge", span: "col-span-4", grow: "grow-[3]" },
-  { src: "/photos/room-garage.jpg", alt: "A room with a green accent wall and air conditioner", span: "col-span-8", grow: "grow-[2]" },
+const slipLayout = [
+  { height: "h-[32svh]", tilt: "" },
+  { height: "h-[46svh]", tilt: "rotate-[1.2deg]" },
+  { height: "h-[36svh]", tilt: "" },
+  { height: "h-[42svh]", tilt: "-rotate-[1.2deg]" },
+  { height: "h-[50svh]", tilt: "rotate-[2deg]" },
+  { height: "h-[38svh]", tilt: "" },
 ];
 
 function timeLabel(value: string): string {
@@ -65,7 +58,12 @@ function timeLabel(value: string): string {
   return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
-export default async function PromoPage() {
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+export default async function HomePage() {
   const now = new Date();
   const [roomTypes, plans, rooms, settings] = await Promise.all([
     prisma.roomType.findMany({
@@ -122,47 +120,124 @@ export default async function PromoPage() {
     .filter((plan) => plan.kind === "HOURLY")
     .flatMap((plan) => plan.blocks.map((block) => block.priceCentavos));
   const allBlocks = currentPlans.flatMap((plan) => plan.blocks.map((block) => block.priceCentavos));
-  const minOvernight = overnightBlocks.length ? Math.min(...overnightBlocks) : Math.min(...allBlocks);
+  const minOvernight = overnightBlocks.length
+    ? Math.min(...overnightBlocks)
+    : allBlocks.length
+      ? Math.min(...allBlocks)
+      : 0;
   const minHourly = hourlyBlocks.length ? Math.min(...hourlyBlocks) : null;
 
   const extraBed = roomTypes.length ? Math.min(...roomTypes.map((type) => type.extraBedFeeCentavos)) : 0;
   const extraPerson = roomTypes.length
     ? Math.min(...roomTypes.map((type) => type.extraPersonFeeCentavos))
     : 0;
-  const extras = [
+
+  const overnightCheckOut = currentPlans.find(
+    (plan) => plan.kind === "OVERNIGHT" && plan.checkOutTime,
+  )?.checkOutTime;
+  const checkOutLabel = overnightCheckOut ? timeLabel(overnightCheckOut) : "12:00 noon";
+  const hourlyLabels = Array.from(
+    new Set(
+      currentPlans
+        .filter((plan) => plan.kind === "HOURLY")
+        .flatMap((plan) => plan.blocks.map((block) => block.label)),
+    ),
+  );
+  const roomTypeNames = roomGroups.map((group) => group.name);
+
+  const ticketLines = [
+    `Overnight from ${peso.format(minOvernight / 100)}`,
+    minHourly ? `Hourly from ${peso.format(minHourly / 100)}` : null,
+  ].filter((line): line is string => Boolean(line));
+  const extraLines = [
     extraBed > 0 ? `Extra bed from ${peso.format(extraBed / 100)}` : null,
     extraPerson > 0 ? `extra person from ${peso.format(extraPerson / 100)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter((line): line is string => Boolean(line));
+  const ticketNote = `${
+    extraLines.length ? `${extraLines.join(", ")}. ` : ""
+  }All rooms are air-conditioned with cable TV and a telephone.`;
 
-  const priceLine = minHourly
-    ? `overnight from ${peso.format(minOvernight / 100)}, hourly from ${peso.format(minHourly / 100)}`
-    : `overnight from ${peso.format(minOvernight / 100)}`;
+  const slips = roomTypes
+    .flatMap((type) =>
+      currentPlans
+        .filter((plan) => plan.roomTypeId === type.id)
+        .map((plan) => ({
+          title: `${type.name} ${plan.name}`,
+          lines: [
+            `Sleeps ${type.capacity}`,
+            "Air-conditioned",
+            ...plan.blocks.map((block) => `${block.label} ${peso.format(block.priceCentavos / 100)}`),
+            ...(plan.checkOutTime ? [`Out by ${timeLabel(plan.checkOutTime)}`] : []),
+          ],
+        })),
+    )
+    .slice(0, 6);
+
+  const faqItems: FaqItem[] = [
+    {
+      topic: "Rates",
+      question: "How much is a stay?",
+      answer: `Overnight stays start at ${peso.format(minOvernight / 100)}${
+        minHourly ? ` and hourly stays at ${peso.format(minHourly / 100)}` : ""
+      }. Rates are per room in Philippine pesos${
+        extraBed > 0 || extraPerson > 0
+          ? `, with an extra bed from ${peso.format(extraBed / 100)} and an extra person from ${peso.format(extraPerson / 100)}`
+          : ""
+      }.`,
+    },
+    {
+      topic: "Rooms",
+      question: "What rooms are there?",
+      answer: `${activeRooms} air-conditioned rooms: ${roomGroups
+        .map((group) => `${group.name} sleeps ${group.capacity}`)
+        .join(", ")}. Each has cable TV and a telephone.`,
+    },
+    {
+      topic: "Hourly",
+      question: "Can I book just a few hours?",
+      answer: `Yes. Hourly stays are booked in blocks of ${joinNames(
+        hourlyLabels.length ? hourlyLabels : ["3 hours", "6 hours", "12 hours"],
+      )}; each room type has its own hourly rate.`,
+    },
+    {
+      topic: "Location",
+      question: "How far is the airport and the shrine?",
+      answer: `Daniel Z. Romualdez Airport is a four-minute drive, the MacArthur Landing Memorial one kilometre away, and San Juanico Bridge about fifteen minutes. The hotel is at ${address}.`,
+    },
+    {
+      topic: "Booking",
+      question: "How do I reserve a room?",
+      answer: `Call ${phone}, email ${email}, or message us on Facebook. There is no payment on this page — the front desk confirms availability and books your room.`,
+    },
+  ];
+
+  const hourlyText = minHourly
+    ? `Booked by the block — ${joinNames(hourlyLabels)} — from ${peso.format(minHourly / 100)}. The same air-conditioned rooms, made for a rest between flights or a few hours in Palo.`
+    : "The same air-conditioned rooms, made for a rest between flights or a few hours in Palo.";
 
   return (
     <div id="top" className="min-h-svh bg-cream-50 font-sans text-navy-950">
       <Reveal />
 
-      <header className="flex h-16 items-center justify-between gap-6 px-[5vw]">
+      <header className="flex h-16 items-center justify-between gap-6 bg-navy-950 px-5 text-cream-50 md:px-[5vw]">
         <a
           href="#top"
-          className="font-display text-lg font-semibold tracking-[0.14em] text-navy-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+          className="font-display text-lg font-semibold tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
         >
           AIS HOTEL
         </a>
-        <nav aria-label="Sections" className="hidden items-center gap-8 text-base text-navy-900 md:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-8 text-base md:flex">
           {[
-            ["Rates", "#rates"],
             ["The stay", "#stay"],
+            ["Rates", "#rates"],
             ["Inside", "#inside"],
-            ["Around", "#around"],
+            ["FAQ", "#faq"],
             ["Contact", "#contact"],
           ].map(([label, href]) => (
             <a
               key={href}
               href={href}
-              className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
             >
               {label}
             </a>
@@ -170,354 +245,396 @@ export default async function PromoPage() {
         </nav>
         <a
           href={telHref}
-          className="inline-flex h-11 shrink-0 items-center whitespace-nowrap bg-brass-400 px-5 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
+          className="inline-flex h-11 shrink-0 items-center whitespace-nowrap bg-brass-400 px-5 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream-50"
         >
           Call to book
         </a>
       </header>
 
       <main>
-        <section aria-labelledby="hero-title" className="relative overflow-hidden pb-16 md:pb-24">
-          <div className="promo-hero">
-            <figure className="promo-hero-tall">
-              <div data-reveal className="promo-shutter aspect-[3/4] w-full overflow-hidden lg:aspect-[4/7]">
-                <Image
-                  src="/photos/room-superdeluxe.jpg"
-                  alt="A guest room with a king-size bed and warm lighting"
-                  width={1200}
-                  height={1800}
-                  priority
-                  sizes="(min-width: 1024px) 30vw, 72vw"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-3 text-sm text-ink-600">A guest room at AIS Hotel</figcaption>
-            </figure>
+        <section
+          aria-labelledby="hero-title"
+          className="relative flex min-h-[calc(100svh-4rem)] items-center justify-center overflow-hidden bg-navy-950 px-4 py-16 md:px-[5vw]"
+        >
+          <Image
+            src="/photos/room-superdeluxe.jpg"
+            alt="A guest room with a king-size bed and warm lighting"
+            fill
+            priority
+            sizes="100vw"
+            className="pr-drift object-cover brightness-[0.7]"
+          />
 
-            <figure className="promo-hero-small">
-              <div data-reveal className="aspect-square w-full overflow-hidden">
-                <Image
-                  src="/photos/building.jpg"
-                  alt="The AIS Hotel building on Provincial Road, Candahug"
-                  width={512}
-                  height={512}
-                  priority
-                  sizes="(min-width: 1024px) 190px, 38vw"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </figure>
-
-            <div className="promo-hero-copy">
-              <h1
-                id="hero-title"
-                data-reveal
-                data-reveal-delay="80"
-                className="max-w-[12ch] font-display text-[clamp(2rem,8vw,2.75rem)] leading-[1.05] tracking-[-0.02em] lg:text-[clamp(2rem,2.8vw,2.75rem)]"
-              >
-                Stay where Leyte began
-              </h1>
-              <p data-reveal data-reveal-delay="160" className="mt-5 max-w-[36ch] text-base leading-relaxed text-ink-900">
-                {activeRooms} air-conditioned rooms in Candahug, Palo — {priceLine}.
-              </p>
-              <div data-reveal data-reveal-delay="240" className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <a
-                  href={telHref}
-                  className="inline-flex h-11 items-center whitespace-nowrap bg-brass-400 px-5 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
-                >
-                  Call {phone}
-                </a>
-                <a
-                  href="https://m.me/aishotelph"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-base font-medium text-navy-900 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
-                >
-                  Message on Facebook
-                </a>
-              </div>
+          <div className="relative z-10 w-full bg-cream-100 p-8 text-navy-950 md:w-[72%] md:max-w-[760px] lg:w-[54%]">
+            <h1 id="hero-title" className="pr-h flex justify-between gap-4">
+              <span>AIS</span>
+              <span>Hotel</span>
+            </h1>
+            <div className="mt-8 flex flex-col gap-1.5 font-display text-[clamp(1.05rem,5.2vw,1.35rem)] leading-none md:text-xl lg:text-2xl">
+              <p>Candahug, Palo, Leyte</p>
+              <p>Four minutes from the airport</p>
+              <p>Open 24 hours · hourly and overnight</p>
             </div>
+            <p className="mt-6 max-w-[30ch] font-display text-[clamp(1.05rem,5.2vw,1.35rem)] leading-[1.2] md:text-xl lg:text-2xl">
+              Twelve air-conditioned rooms with overnight and hourly rates, beside the MacArthur
+              Landing Memorial.
+            </p>
+            <div className="mt-10 flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+              <span className="text-sm text-ink-600">A guest room, AIS Hotel</span>
+              <a
+                href={telHref}
+                className="inline-flex h-12 items-center justify-center whitespace-nowrap bg-brass-400 px-6 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
+              >
+                Call to book
+              </a>
+              <a
+                href="https://m.me/aishotelph"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              >
+                Message on Facebook
+              </a>
+            </div>
+          </div>
+        </section>
 
-            <figure className="promo-hero-wide">
-              <div data-reveal className="aspect-[16/10] w-full overflow-hidden">
+        <section id="stay" aria-labelledby="stay-heading">
+          <div className="px-5 pb-12 pt-24 md:px-[5vw] md:pt-36">
+            <h2
+              id="stay-heading"
+              data-reveal
+              className="font-display text-[clamp(2.5rem,5vw,5rem)] leading-[1.05] tracking-[-0.02em]"
+            >
+              Three ways to stay
+            </h2>
+          </div>
+
+          <div>
+            <article className="pr-sheet min-h-[70svh] rounded-t-[28px] bg-brass-400 text-navy-950">
+              <div className="pr-sheet-title">
+                <h3 data-reveal>Overnight stays</h3>
+              </div>
+              <div className="pr-sheet-photo">
+                <Image
+                  src="/photos/room-premium.jpg"
+                  alt="A double bed with a folded towel"
+                  fill
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="pr-sheet-text">
+                <p data-reveal className="max-w-[40ch] text-[17px] leading-relaxed md:text-lg">
+                  Check in any time and check out at {checkOutLabel}.{" "}
+                  {joinNames(roomTypeNames)} rooms, all air-conditioned with cable TV. Overnight from{" "}
+                  {peso.format(minOvernight / 100)}.
+                </p>
+              </div>
+            </article>
+
+            <article className="pr-sheet min-h-[70svh] rounded-t-[28px] bg-cream-100 text-navy-950">
+              <div className="pr-sheet-title">
+                <h3 data-reveal>Hourly stays</h3>
+              </div>
+              <div className="pr-sheet-photo">
+                <Image
+                  src="/photos/room-garage.jpg"
+                  alt="An air-conditioned room with a double bed"
+                  fill
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="pr-sheet-text">
+                <p data-reveal className="max-w-[40ch] text-[17px] leading-relaxed md:text-lg">
+                  {hourlyText}
+                </p>
+              </div>
+            </article>
+
+            <article className="pr-sheet min-h-[70svh] rounded-t-[28px] bg-navy-900 text-cream-50">
+              <div className="pr-sheet-title">
+                <h3 data-reveal>Four minutes out</h3>
+              </div>
+              <div className="pr-sheet-photo">
                 <Image
                   src="/photos/exterior.jpg"
-                  alt="The AIS Hotel entrance and driveway"
-                  width={1920}
-                  height={1080}
-                  sizes="(min-width: 1024px) 36vw, 100vw"
-                  className="h-full w-full object-cover"
+                  alt="The hotel entrance and driveway"
+                  fill
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover"
                 />
               </div>
-              <figcaption className="mt-3 text-sm text-ink-600">Provincial Road, Candahug, Palo</figcaption>
-            </figure>
+              <div className="pr-sheet-text">
+                <p data-reveal className="max-w-[40ch] text-[17px] leading-relaxed md:text-lg">
+                  Daniel Z. Romualdez Airport is a four-minute drive, the MacArthur Landing Memorial one
+                  kilometre away, and San Juanico Bridge fifteen minutes across the strait. Parking and
+                  Wi-Fi are free.
+                </p>
+              </div>
+            </article>
           </div>
         </section>
 
-        <section id="rates" aria-labelledby="rates-heading" className="px-[5vw] py-24 md:py-32">
-          <div className="grid grid-cols-12 gap-y-12 md:gap-x-8">
-            <div className="col-span-12 md:col-span-3">
-              <h2
-                id="rates-heading"
-                data-reveal
-                className="font-display text-[clamp(2rem,2.8vw,2.5rem)] leading-[1.05] tracking-[-0.02em]"
-              >
-                Rooms and rates
-              </h2>
-              <div data-reveal data-reveal-delay="80" className="mt-10 hidden aspect-[4/5] w-[78%] overflow-hidden md:block">
-                <Image
-                  src="/photos/room-deluxe.jpg"
-                  alt="A room with a double bed and writing desk"
-                  width={1600}
-                  height={900}
-                  sizes="(min-width: 768px) 22vw, 100vw"
-                  className="h-full w-full object-cover"
-                />
+        <section id="rates" aria-labelledby="rates-heading" className="bg-navy-950 px-5 py-24 text-cream-50 md:px-[5vw] md:py-36">
+          <div className="flex justify-center">
+            <div className="pr-ticket w-full md:w-[64vw] md:max-w-[1040px]">
+              <div className="pr-ticket-main">
+                <h2
+                  id="rates-heading"
+                  data-reveal
+                  className="font-display text-[9vw] leading-[1.0] tracking-[-0.02em] md:text-[clamp(2rem,4vw,3.75rem)]"
+                >
+                  Rooms and rates
+                </h2>
+                <ul
+                  data-reveal
+                  data-reveal-delay="80"
+                  className="mt-8 grid grid-cols-2 gap-x-8 gap-y-1 text-[17px] leading-snug md:mt-auto md:pt-10"
+                >
+                  {ticketLines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                  <li className="col-span-2">{ticketNote}</li>
+                </ul>
+              </div>
+
+              <div className="pr-perf" aria-hidden="true">
+                <span className="pr-notch pr-notch-a" />
+                <span className="pr-notch pr-notch-b" />
+                <span className="pr-dots">
+                  {Array.from({ length: 12 }).map((_, dot) => (
+                    <span key={dot} className="pr-dot" />
+                  ))}
+                </span>
+              </div>
+
+              <div className="pr-ticket-stub">
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-6 md:py-8">
+                  <span className="font-display text-[16vw] leading-none tabular-nums md:text-[clamp(2.5rem,5vw,5rem)]">
+                    {peso.format(minOvernight / 100)}
+                  </span>
+                  <span className="text-sm">Overnight, per room</span>
+                </div>
+                <a
+                  href={telHref}
+                  className="flex h-14 w-full items-center justify-center bg-brass-400 px-4 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-navy-900 md:h-[56px]"
+                >
+                  Call to book
+                </a>
               </div>
             </div>
+          </div>
 
-            <div className="col-span-12 md:col-span-8 md:col-start-5">
-              <div className="columns-1 gap-16 md:columns-2">
-                {roomGroups.map((group) => (
-                  <div key={group.id} data-reveal className="mb-11 break-inside-avoid">
-                    <h3 className="font-display text-2xl font-medium leading-none">{group.name}</h3>
-                    <p className="mt-2 text-base text-ink-600">Sleeps {group.capacity}</p>
-                    <ul className="mt-5 flex flex-col gap-[22px]">
-                      {group.rows.map((row) => (
-                        <li key={row.name}>
-                          <div className="flex items-baseline justify-between gap-6">
-                            <span className="text-lg font-medium">{row.name}</span>
-                            <span className="shrink-0 text-lg whitespace-nowrap tabular-nums">
-                              {peso.format(row.price / 100)}
-                            </span>
-                          </div>
-                          {row.note ? <p className="mt-1 max-w-[36ch] text-base text-ink-600">{row.note}</p> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <p data-reveal className="mt-4 max-w-[54ch] text-base leading-relaxed text-ink-900">
-                Rates are per room in Philippine pesos.{extras ? ` ${extras}.` : ""} Call or message us to confirm
-                availability.
-              </p>
+          {roomGroups.length > 0 ? (
+            <div className="mt-16 grid grid-cols-1 gap-x-12 gap-y-10 md:mt-20 md:grid-cols-3">
+              {roomGroups.map((group) => (
+                <div key={group.id} data-reveal>
+                  <h3 className="font-display text-2xl font-medium tracking-[-0.01em]">{group.name}</h3>
+                  <p className="mt-1 text-base text-cream-200">Sleeps {group.capacity}</p>
+                  <ul className="mt-4 flex flex-col gap-2">
+                    {group.rows.map((row) => (
+                      <li key={row.name}>
+                        <div className="flex items-baseline justify-between gap-4 text-[17px]">
+                          <span>{row.name}</span>
+                          <span className="shrink-0 whitespace-nowrap tabular-nums">
+                            {peso.format(row.price / 100)}
+                          </span>
+                        </div>
+                        {row.note ? (
+                          <p className="mt-0.5 max-w-[36ch] text-base leading-snug text-cream-200">
+                            {row.note}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-          </div>
-        </section>
+          ) : null}
 
-        <StayScene
-          items={sceneItems}
-          background={{ image: "/photos/reception.jpg", alt: "The reception desk at AIS Hotel" }}
-        />
-
-        <section id="inside" aria-labelledby="inside-heading" className="pb-24 pt-24 md:pb-32 md:pt-36">
-          <h2
-            id="inside-heading"
-            data-reveal
-            className="px-[5vw] font-display text-[clamp(2rem,2.8vw,2.5rem)] leading-[1.05] tracking-[-0.02em] md:pl-[25vw]"
-          >
-            Inside the hotel
-          </h2>
-
-          <div className="mt-14 hidden h-[68svh] w-full overflow-hidden md:flex">
-            {panels.map((panel, index) => (
-              <figure
-                key={panel.src}
-                data-reveal
-                data-reveal-delay={String(index * 70)}
-                className={`relative min-w-0 basis-0 overflow-hidden transition-[flex-grow] duration-500 ${panel.grow} hover:grow-[6]`}
-              >
-                <Image
-                  src={panel.src}
-                  alt={panel.alt}
-                  fill
-                  sizes="(min-width: 768px) 30vw, 100vw"
-                  className="object-cover"
-                />
-                {index === 0 ? (
-                  <figcaption className="absolute left-0 top-6 z-10 bg-navy-950/75 pb-4 pl-[5vw] pr-6 pt-5 font-display text-2xl leading-[1.1] text-cream-50">
-                    Inside
-                    <br />
-                    AIS Hotel
-                  </figcaption>
-                ) : null}
-              </figure>
-            ))}
-          </div>
-
-          <div className="mt-14 grid h-[84svh] w-full grid-cols-12 grid-rows-2 overflow-hidden md:hidden">
-            {panels.map((panel, index) => (
-              <figure
-                key={`mobile-${panel.src}`}
-                data-reveal
-                data-reveal-delay={String(index * 60)}
-                className={`relative overflow-hidden ${panel.span}`}
-              >
-                <Image
-                  src={panel.src}
-                  alt={panel.alt}
-                  fill
-                  sizes="60vw"
-                  className="object-cover"
-                />
-                {index === 0 ? (
-                  <figcaption className="absolute left-0 top-4 z-10 bg-navy-950/75 pb-3 pl-[5vw] pr-4 pt-4 font-display text-2xl leading-[1.1] text-cream-50">
-                    Inside
-                    <br />
-                    AIS Hotel
-                  </figcaption>
-                ) : null}
-              </figure>
-            ))}
-          </div>
-
-          <p data-reveal className="mt-6 px-[5vw] text-base text-ink-600">
-            Reception, lounge, and rooms — photographed at AIS Hotel.
+          <p data-reveal className="mt-10 max-w-[54ch] text-base leading-relaxed text-cream-200">
+            Rates are per room in Philippine pesos. Call or message us to confirm availability.
           </p>
         </section>
 
-        <section id="around" aria-labelledby="around-heading" className="px-[5vw] py-24 md:py-36">
+        <section
+          id="inside"
+          aria-labelledby="inside-heading"
+          className="relative h-svh w-full overflow-hidden bg-navy-950 md:h-[96svh]"
+        >
+          <Image
+            src="/photos/reception.jpg"
+            alt="The reception desk at AIS Hotel"
+            fill
+            sizes="100vw"
+            className="object-cover"
+          />
+          <div className="absolute left-4 right-4 top-4 bg-navy-950/75 p-5 text-cream-50 md:left-[18%] md:right-auto md:top-12 md:w-[min(34rem,56%)] md:p-7">
+            <h2
+              id="inside-heading"
+              data-reveal
+              className="font-display text-[22px] leading-[1.15] md:text-[clamp(1.75rem,2.2vw,2rem)]"
+            >
+              Inside the hotel
+            </h2>
+            <p
+              data-reveal
+              data-reveal-delay="70"
+              className="mt-2 text-[20px] leading-[1.3] md:text-[clamp(1.375rem,1.8vw,1.75rem)]"
+            >
+              Twelve air-conditioned rooms over four storeys, a lounge, and a reception desk that stays
+              open around the clock on Provincial Road in Candahug.
+            </p>
+            <p
+              data-reveal
+              data-reveal-delay="140"
+              className="mt-4 text-base leading-relaxed text-cream-200"
+            >
+              Cable TV and a telephone in every room; free Wi-Fi and parking for guests.
+            </p>
+          </div>
+
+          {slips.length > 0 ? (
+            <div className="absolute inset-x-0 bottom-[-6svh] grid grid-cols-2 items-end gap-3 px-5 md:grid-cols-3 md:px-[5vw] lg:flex lg:items-end lg:gap-3">
+              {slips.map((slip, index) => {
+                const layout = slipLayout[index % slipLayout.length];
+                const visibility =
+                  index < 2 ? "" : index === 2 ? "hidden md:block" : "hidden lg:block";
+                return (
+                  <div
+                    key={slip.title}
+                    data-reveal
+                    data-reveal-delay={String(index * 60)}
+                    className={`${visibility} bg-cream-50 p-4 text-[15px] leading-[1.45] text-navy-950 lg:min-w-0 lg:flex-1 ${layout.height} ${layout.tilt}`}
+                  >
+                    <p className="font-semibold">{slip.title}</p>
+                    <p className="my-1 max-w-full overflow-hidden whitespace-nowrap opacity-70" aria-hidden="true">
+                      --------
+                    </p>
+                    {slip.lines.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </section>
+
+        <section
+          id="around"
+          aria-labelledby="around-heading"
+          className="px-5 py-24 md:px-[5vw] md:py-36"
+        >
           <div className="grid grid-cols-12 gap-y-12 md:gap-x-8">
-            <div className="col-span-12 md:col-span-7 md:col-start-2">
-              <h2 id="around-heading" data-reveal className="font-display text-2xl font-medium">
+            <div className="col-span-12 flex flex-col justify-center md:col-span-5">
+              <h2
+                id="around-heading"
+                data-reveal
+                className="font-display text-[clamp(2rem,3.2vw,3.25rem)] leading-[1.05] tracking-[-0.02em]"
+              >
                 Around the hotel
               </h2>
-              <dl className="mt-14 flex flex-col gap-7">
-                {distances.map((distance, index) => (
-                  <div
-                    key={distance.figure}
-                    data-reveal
-                    data-reveal-delay={String(index * 70)}
-                    className="grid grid-cols-[88px_1fr] gap-6 md:grid-cols-[132px_1fr]"
-                  >
-                    <dt className="text-right text-2xl font-medium tabular-nums">
-                      {distance.figure}
-                    </dt>
-                    <dd className="max-w-[40ch] text-base leading-relaxed text-ink-900">
-                      {distance.text}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
             </div>
-            <div data-reveal className="col-span-12 md:col-span-3 md:col-start-10 md:mt-20">
-              <div className="ml-auto aspect-square w-[56%] overflow-hidden md:w-full">
-                <Image
-                  src="/photos/room-superdeluxe.jpg"
-                  alt="A king-size bed in a guest room"
-                  width={1200}
-                  height={1800}
-                  sizes="(min-width: 768px) 22vw, 56vw"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
+            <dl className="col-span-12 flex flex-col gap-5 md:col-span-6 md:col-start-7">
+              {distances.map((distance, index) => (
+                <div
+                  key={distance.figure}
+                  data-reveal
+                  data-reveal-delay={String(index * 70)}
+                  className="pr-stat"
+                >
+                  <dt className="pr-fig">{distance.figure}</dt>
+                  <dd className="max-w-[32ch] text-base leading-relaxed md:pb-3">{distance.text}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        <section id="contact" aria-labelledby="contact-heading" className="px-[5vw] pb-24 pt-8 md:pb-32 md:pt-16">
-          <h2 id="contact-heading" className="sr-only">
-            Contact AIS Hotel
+        <section id="faq" aria-labelledby="faq-heading" className="px-5 py-24 md:px-[5vw] md:py-36">
+          <h2
+            id="faq-heading"
+            data-reveal
+            className="mb-12 font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.05] tracking-[-0.02em]"
+          >
+            Common questions
           </h2>
+          <FaqCards items={faqItems} />
+        </section>
 
-          <div className="hidden xl:grid xl:grid-cols-12 xl:gap-x-8">
-            <p
-              data-reveal
-              className="font-display text-2xl leading-[1.12] tracking-[-0.01em] xl:col-span-5 xl:text-[2.25rem]"
-            >
-              Booking a room, an hourly stay, or directions? Call or message us.
-            </p>
-            <div data-reveal data-reveal-delay="80" className="xl:col-span-3 xl:col-start-7">
-              <div className="aspect-square w-[160px] overflow-hidden">
-                <Image
-                  src="/photos/building.jpg"
-                  alt="The AIS Hotel building and entrance"
-                  width={512}
-                  height={512}
-                  sizes="160px"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
-            <div data-reveal data-reveal-delay="140" className="xl:col-span-3 xl:col-start-10">
-              <p className="text-lg font-medium">Ready to book?</p>
-              <div className="mt-5 flex flex-col items-start gap-3 text-lg">
-                <a
-                  href={mailtoHref}
-                  className="break-all underline underline-offset-4 hover:text-brass-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
-                >
-                  {email}
-                </a>
-                <a
-                  href="https://m.me/aishotelph"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-4 hover:text-brass-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
-                >
-                  Message on Facebook
-                </a>
-              </div>
-              <p className="mt-5 text-sm leading-relaxed text-ink-600">
-                Candahug, Palo, Leyte · Open 24 hours
-              </p>
-            </div>
+        <section
+          id="contact"
+          aria-labelledby="contact-heading"
+          className="relative bg-cream-50 pb-12 md:pb-0"
+        >
+          <div className="relative h-[70svh] w-full overflow-hidden bg-navy-950 md:h-svh md:min-h-[640px]">
+            <Image
+              src="/photos/exterior.jpg"
+              alt="The AIS Hotel entrance and driveway on Provincial Road"
+              fill
+              sizes="100vw"
+              className="object-cover"
+            />
           </div>
 
-          <div className="xl:hidden">
-            <p data-reveal className="font-display text-2xl leading-[1.15] tracking-[-0.01em]">
-              Booking a room, an hourly stay, or directions? Call or message us.
-            </p>
-            <div className="mt-10 flex items-start gap-5">
-              <div data-reveal className="aspect-square w-24 shrink-0 overflow-hidden">
-                <Image
-                  src="/photos/building.jpg"
-                  alt="The AIS Hotel building and entrance"
-                  width={512}
-                  height={512}
-                  sizes="96px"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div data-reveal data-reveal-delay="80" className="min-w-0">
-                <p className="text-lg font-medium">Ready to book?</p>
-                <div className="mt-3 flex flex-col items-start gap-2 text-base">
-                  <a
-                    href={mailtoHref}
-                    className="break-all underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
-                  >
-                    {email}
-                  </a>
-                  <a
-                    href="https://m.me/aishotelph"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
-                  >
-                    Message on Facebook
-                  </a>
+          <div
+            data-reveal
+            className="relative z-10 mx-4 -mt-20 overflow-hidden rounded-lg bg-cream-50 text-navy-950 md:absolute md:right-[60px] md:top-[60px] md:mx-0 md:mt-0 md:w-[380px]"
+          >
+            <div className="px-8 pb-6 pt-8">
+              <h2 id="contact-heading" className="font-display text-[28px] font-light leading-[1.1]">
+                Visit AIS Hotel
+              </h2>
+              <p className="mt-3 text-base leading-snug">{address}</p>
+              <dl className="mt-6 flex flex-col gap-1.5 text-base">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt>Reception</dt>
+                  <dd className="tabular-nums">24 hours</dd>
                 </div>
-              </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt>Check-out</dt>
+                  <dd className="tabular-nums">{checkOutLabel}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt>Airport</dt>
+                  <dd className="tabular-nums">4 minutes</dd>
+                </div>
+              </dl>
+              <a
+                href={telHref}
+                className="mt-6 block text-xl font-medium tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              >
+                {phone}
+              </a>
             </div>
-            <p className="mt-6 text-sm text-ink-600">Candahug, Palo, Leyte · Open 24 hours</p>
+            <a
+              href={telHref}
+              className="flex h-14 w-full items-center justify-center bg-brass-400 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-navy-900 md:h-[52px]"
+            >
+              Call to book
+            </a>
           </div>
         </section>
       </main>
 
-      <footer aria-label="AIS Hotel details" className="px-[5vw] pb-10 pt-10 md:pt-16">
+      <footer aria-label="AIS Hotel details" className="bg-navy-950 px-5 pb-10 pt-16 text-cream-50 md:px-[5vw]">
         <p
           data-reveal
-          className="whitespace-nowrap font-display text-[clamp(3.2rem,15vw,14rem)] leading-[0.85] tracking-[-0.04em] text-navy-950"
+          className="whitespace-nowrap font-display text-[clamp(3.2rem,15vw,14rem)] leading-[0.85] tracking-[-0.04em]"
         >
           AIS HOTEL
         </p>
-        <div className="mt-10 grid grid-cols-1 gap-6 text-sm leading-relaxed text-ink-600 md:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-6 text-sm leading-relaxed text-cream-200 md:grid-cols-3">
           <p>
             <a
               href={mapsHref}
               target="_blank"
               rel="noreferrer"
-              className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
             >
               {address}
             </a>
@@ -525,14 +642,14 @@ export default async function PromoPage() {
           <p>
             <a
               href={telHref}
-              className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
             >
               {phone}
             </a>
             <br />
             <a
-              href={`mailto:${email}`}
-              className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              href={mailtoHref}
+              className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
             >
               {email}
             </a>
@@ -542,20 +659,20 @@ export default async function PromoPage() {
               href="https://www.facebook.com/aishotelph"
               target="_blank"
               rel="noreferrer"
-              className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+              className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
             >
               Facebook
             </a>
             <div className="flex gap-5">
               <Link
                 href="/login"
-                className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+                className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
               >
                 Front desk sign in
               </Link>
               <Link
                 href="/admin/login"
-                className="underline-offset-4 hover:text-navy-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-900"
+                className="underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream-50"
               >
                 Admin
               </Link>
