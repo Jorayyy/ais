@@ -11,15 +11,6 @@ const peso = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 0,
 });
 
-const slipLayout = [
-  { height: "h-[32svh]", tilt: "" },
-  { height: "h-[46svh]", tilt: "rotate-[1.2deg]" },
-  { height: "h-[36svh]", tilt: "" },
-  { height: "h-[42svh]", tilt: "-rotate-[1.2deg]" },
-  { height: "h-[50svh]", tilt: "rotate-[2deg]" },
-  { height: "h-[38svh]", tilt: "" },
-];
-
 const sheetColors = [
   "bg-brass-400 text-navy-950",
   "bg-cream-100 text-navy-950",
@@ -149,16 +140,26 @@ export async function LandingPage({ content }: { content: SiteContent }) {
   const slips = roomTypes
     .flatMap((type) =>
       currentPlans
-        .filter((plan) => plan.roomTypeId === type.id)
-        .map((plan) => ({
-          title: `${type.name} ${plan.name}`,
-          lines: [
-            `Sleeps ${type.capacity}`,
-            "Air-conditioned",
-            ...plan.blocks.map((block) => `${block.label} ${peso.format(block.priceCentavos / 100)}`),
-            ...(plan.checkOutTime ? [`Out by ${timeLabel(plan.checkOutTime)}`] : []),
-          ],
-        })),
+        .filter((plan) => plan.roomTypeId === type.id && plan.blocks.length > 0)
+        .map((plan) => {
+          const lead = plan.blocks.reduce((low, block) =>
+            block.priceCentavos < low.priceCentavos ? block : low,
+          );
+          return {
+            id: plan.id,
+            title: `${type.name} ${plan.name}`,
+            meta: `Sleeps ${type.capacity} · Air-conditioned`,
+            leadLabel: lead.label,
+            leadPrice: peso.format(lead.priceCentavos / 100),
+            rows: plan.blocks
+              .filter((block) => block !== lead)
+              .map((block) => ({
+                label: block.label,
+                price: peso.format(block.priceCentavos / 100),
+              })),
+            checkOut: plan.checkOutTime ? `Out by ${timeLabel(plan.checkOutTime)}` : null,
+          };
+        }),
     )
     .slice(0, 6);
 
@@ -375,7 +376,7 @@ export async function LandingPage({ content }: { content: SiteContent }) {
         <section
           id="inside"
           aria-labelledby="inside-heading"
-          className="relative h-svh w-full overflow-hidden bg-navy-950 md:h-[96svh]"
+          className="relative flex min-h-svh flex-col overflow-hidden bg-navy-950 md:min-h-[96svh]"
         >
           <Image
             src={content.inside.photo.src}
@@ -384,53 +385,60 @@ export async function LandingPage({ content }: { content: SiteContent }) {
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute left-4 right-4 top-4 bg-navy-950/75 p-5 text-cream-50 md:left-[18%] md:right-auto md:top-12 md:w-[min(34rem,56%)] md:p-7">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-navy-950/75 via-navy-950/15 to-transparent"
+          />
+          <div
+            data-reveal
+            className="relative m-4 bg-navy-950/80 p-5 text-cream-50 md:ml-[18%] md:mt-12 md:w-[min(34rem,56%)] md:p-7"
+          >
             <h2
               id="inside-heading"
-              data-reveal
               className="font-display text-[22px] leading-[1.15] md:text-[clamp(1.75rem,2.2vw,2rem)]"
             >
               {t(content.inside.heading)}
             </h2>
-            <p
-              data-reveal
-              data-reveal-delay="70"
-              className="mt-2 text-[20px] leading-[1.3] md:text-[clamp(1.375rem,1.8vw,1.75rem)]"
-            >
+            <p className="mt-2 text-[20px] leading-[1.3] md:text-[clamp(1.375rem,1.8vw,1.75rem)]">
               {t(content.inside.title)}
             </p>
-            <p
-              data-reveal
-              data-reveal-delay="140"
-              className="mt-4 text-base leading-relaxed text-cream-200"
-            >
+            <p className="mt-4 text-base leading-relaxed text-cream-200">
               {t(content.inside.body)}
             </p>
           </div>
 
           {slips.length > 0 ? (
-            <div className="absolute inset-x-0 bottom-[-6svh] grid grid-cols-2 items-end gap-3 px-5 md:grid-cols-3 md:px-[5vw] lg:flex lg:items-end lg:gap-3">
-              {slips.map((slip, index) => {
-                const layout = slipLayout[index % slipLayout.length];
-                const visibility =
-                  index < 2 ? "" : index === 2 ? "hidden md:block" : "hidden lg:block";
-                return (
-                  <div
-                    key={slip.title}
-                    data-reveal
-                    data-reveal-delay={String(index * 60)}
-                    className={`${visibility} bg-cream-50 p-4 text-[15px] leading-[1.45] text-navy-950 lg:min-w-0 lg:flex-1 ${layout.height} ${layout.tilt}`}
-                  >
-                    <p className="font-semibold">{slip.title}</p>
-                    <p className="my-1 max-w-full overflow-hidden whitespace-nowrap opacity-70" aria-hidden="true">
-                      --------
+            <div className="relative mt-auto grid grid-cols-2 gap-3 px-4 pb-4 pt-10 sm:grid-cols-3 md:px-[5vw] md:pb-6 xl:grid-cols-6">
+              {slips.map((slip, index) => (
+                <article
+                  key={slip.id}
+                  data-reveal
+                  data-reveal-delay={String(index * 60)}
+                  className="flex flex-col bg-cream-50 p-4 text-navy-950 md:p-5"
+                >
+                  <h3 className="text-[15px] font-semibold leading-snug">{slip.title}</h3>
+                  <p className="mt-0.5 text-[13px] leading-snug text-ink-600">{slip.meta}</p>
+                  <div className="mt-4 border-t border-navy-950/15 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-600">
+                      {slip.leadLabel}
                     </p>
-                    {slip.lines.map((line) => (
-                      <p key={line}>{line}</p>
-                    ))}
+                    <p className="mt-1 font-display text-[clamp(1.9rem,2.2vw,2.4rem)] leading-none tracking-[-0.02em] tabular-nums">
+                      {slip.leadPrice}
+                    </p>
                   </div>
-                );
-              })}
+                  {slip.rows.length > 0 || slip.checkOut ? (
+                    <ul className="mt-4 flex flex-col gap-1.5 text-[14px] leading-snug">
+                      {slip.rows.map((row) => (
+                        <li key={row.label} className="flex items-baseline justify-between gap-3">
+                          <span>{row.label}</span>
+                          <span className="shrink-0 tabular-nums">{row.price}</span>
+                        </li>
+                      ))}
+                      {slip.checkOut ? <li className="text-ink-600">{slip.checkOut}</li> : null}
+                    </ul>
+                  ) : null}
+                </article>
+              ))}
             </div>
           ) : null}
         </section>
