@@ -151,7 +151,7 @@ export const defaultSiteContent: SiteContent = {
     photo: { src: "/photos/reception.jpg", alt: "The reception desk at AIS Hotel" },
     heading: "Inside the hotel",
     title:
-      "Twelve air-conditioned rooms over four storeys, a lounge, and a reception desk that stays open around the clock on Provincial Road in Candahug.",
+      "Twelve air-conditioned rooms over four storeys, a lounge, and a reception desk that stays open around the clock on Manlurip Road in Candahug.",
     body: "Cable TV and a telephone in every room; free Wi-Fi and parking for guests.",
   },
   around: {
@@ -201,7 +201,7 @@ export const defaultSiteContent: SiteContent = {
   contact: {
     photo: {
       src: "/photos/exterior.jpg",
-      alt: "The AIS Hotel entrance and driveway on Provincial Road",
+      alt: "The AIS Hotel entrance and driveway on Manlurip Road",
     },
     heading: "Visit AIS Hotel",
     rows: [

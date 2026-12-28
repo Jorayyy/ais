@@ -11,6 +11,11 @@ const peso = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 0,
 });
 
+const hotelPin = { lat: 11.18808, lng: 125.01273 };
+const mapEmbedSrc = `https://maps.google.com/maps?q=${hotelPin.lat},${hotelPin.lng}&z=16&hl=en&output=embed`;
+const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${hotelPin.lat},${hotelPin.lng}`;
+const pinMapsHref = `https://www.google.com/maps/search/?api=1&query=${hotelPin.lat},${hotelPin.lng}`;
+
 const sheetColors = [
   "bg-brass-400 text-navy-950",
   "bg-cream-100 text-navy-950",
@@ -54,12 +59,12 @@ export async function LandingPage({ content }: { content: SiteContent }) {
   const activeRooms = rooms > 0 ? rooms : 12;
   const phone = settings?.phone?.trim() || "+63 917 712 3867";
   const email = settings?.email?.trim() || "aishoteltacloban@gmail.com";
-  const address = settings?.address?.trim() || "Provincial Road, Brgy. Candahug, Palo, Leyte";
+  const address = settings?.address?.trim() || "Manlurip Road, Brgy. Candahug, Palo, Leyte";
   const telHref = `tel:${phone.replace(/[^\d+]/g, "")}`;
   const mailtoHref = `mailto:${email}?subject=${encodeURIComponent("Room inquiry - AIS Hotel")}&body=${encodeURIComponent(
     "Hello AIS Hotel,\n\nI would like to ask about room availability.\n\nDates:\nNumber of guests:\nRoom type:\n\nThank you,\n",
   )}`;
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AIS Hotel, ${address}`)}`;
+  const mapsHref = pinMapsHref;
 
   const roomGroups = roomTypes
     .map((type) => {
@@ -471,6 +476,71 @@ export async function LandingPage({ content }: { content: SiteContent }) {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        <section
+          id="find-us"
+          aria-labelledby="find-us-heading"
+          className="px-5 pb-24 md:px-[5vw] md:pb-36"
+        >
+          <div className="grid grid-cols-12 gap-y-10 md:gap-x-8">
+            <div className="col-span-12 md:col-span-5">
+              <h2
+                id="find-us-heading"
+                data-reveal
+                className="font-display text-[clamp(2rem,3.2vw,3.25rem)] leading-[1.05] tracking-[-0.02em]"
+              >
+                Find us
+              </h2>
+              <p
+                data-reveal
+                data-reveal-delay="70"
+                className="mt-5 max-w-[36ch] text-[17px] leading-relaxed"
+              >
+                {address}
+              </p>
+              <dl className="mt-8 flex flex-col gap-4 border-t border-navy-950/15 pt-6">
+                {content.around.items.slice(0, 2).map((landmark, index) => (
+                  <div
+                    key={index}
+                    data-reveal
+                    data-reveal-delay={String(140 + index * 70)}
+                    className="flex items-baseline gap-5"
+                  >
+                    <dt className="w-16 shrink-0 font-display text-[22px] leading-none tabular-nums">
+                      {t(landmark.figure)}
+                    </dt>
+                    <dd className="max-w-[32ch] text-base leading-snug">{t(landmark.text)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <a
+                href={directionsHref}
+                target="_blank"
+                rel="noreferrer"
+                data-reveal
+                data-reveal-delay="280"
+                className="mt-8 inline-flex h-12 items-center justify-center bg-brass-400 px-6 text-base font-semibold text-navy-950 transition-colors duration-150 hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
+              >
+                Get directions
+              </a>
+            </div>
+
+            <div
+              data-reveal
+              data-reveal-delay="80"
+              className="h-[320px] overflow-hidden border border-navy-950/15 bg-cream-100 md:col-span-6 md:col-start-7 md:h-auto md:min-h-[420px]"
+            >
+              <iframe
+                title={`Map of AIS Hotel at ${address}`}
+                src={mapEmbedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
           </div>
         </section>
 

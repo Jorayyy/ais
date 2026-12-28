@@ -7,7 +7,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: { absolute: "AIS Hotel · Candahug, Palo, Leyte" },
   description:
-    "AIS Hotel is a 12-room hotel on Provincial Road, Candahug, Palo, Leyte — four minutes from Tacloban airport, beside the MacArthur Shrine. Overnight and hourly rooms.",
+    "AIS Hotel is a 12-room hotel on Manlurip Road, Candahug, Palo, Leyte — four minutes from Tacloban airport, beside the MacArthur Shrine. Overnight and hourly rooms.",
   openGraph: {
     type: "website",
     siteName: "AIS Hotel",
